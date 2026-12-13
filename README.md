@@ -270,7 +270,7 @@ Alexa   : 「ストクルを閉じます。」
 | Web | Next.js 16（App Router）/ React 19 / Tailwind v4 / TypeScript | Docker（node:22-alpine）で起動。破壊的変更を含むため `app/web/AGENTS.md` に従う |
 | モバイル | Expo 58 / React Native 0.88 / TypeScript / expo-camera | ホスト側で起動。`app/mobile/AGENTS.md` に従う |
 | Alexa | Node.js 22 / `ask-sdk-core` / `axios`（方式 B は `ask-sdk-express-adapter` / `express` を使う） | テストは `node --test`（`app/alexa/skill/test/`） |
-| DB | MySQL 8.0 | 開発は phpMyAdmin 同梱 |
+| DB | MySQL 8.4（LTS） | 開発は phpMyAdmin 同梱 |
 | リバースプロキシ（本番） | Caddy 2 | Let's Encrypt による自動 TLS |
 | コンテナ | Docker Compose v2 | `version:` キーは書かない |
 
@@ -336,7 +336,7 @@ docker_inventory_management/
 | `web` | <http://localhost:3000> | Next.js。既定は production モード（`next build` → `next start`）。`WEB_MODE=dev` で HMR |
 | `app` | <http://localhost:8000> | Laravel API（`/api/*`、ヘルスチェック `/up`） |
 | `phpmyadmin` | <http://localhost:8080> | DB 管理 UI |
-| `db` | `localhost:3306` | MySQL 8.0（DB `inventory`）。healthcheck 後に `app` / `phpmyadmin` が起動する |
+| `db` | `localhost:3306` | MySQL 8.4（DB `inventory`）。healthcheck 後に `app` / `phpmyadmin` が起動する |
 | `alexa-server` | 内部 `:3002` | Alexa 方式 B の Express サーバー（任意で起動。`app/alexa/skill/Dockerfile` からビルド） |
 
 ### 9.5 環境変数
@@ -594,7 +594,7 @@ Web / モバイルのスキャン画面はこの API を使わない。入庫か
                        └────┬────────┘ └───────────┘ └────┬────────┘
                             │ pdo_mysql                     │
                        ┌────▼───────────────────────────────▼────┐
-                       │  db  (mysql:8.0, db_data volume)         │
+                       │  db  (mysql:8.4, db_data volume)         │
                        │   - ホストポート非公開、内部ネットワークのみ │
                        └──────────────────────────────────────────┘
 ```
@@ -604,7 +604,7 @@ Web / モバイルのスキャン画面はこの API を使わない。入庫か
 | `proxy`（Caddy） | **80 / 443** | `platform/proxy/Dockerfile` | TLS 終端・ルーティング・サブドメイン分岐・Basic 認証 |
 | `app`（PHP-FPM） | 内部 9000 | `platform/docker/Dockerfile.prod` | API。entrypoint で `migrate --force` / `config:cache` |
 | `web`（Next.js） | 内部 3000 | `app/web/Dockerfile.prod`（multi-stage、非 root） | `next build` 済みを `next start` |
-| `db`（MySQL） | 内部 3306 | `mysql:8.0` | マネージド DB に置き換える場合は削除し `DB_HOST` を外部に向ける |
+| `db`（MySQL） | 内部 3306 | `mysql:8.4` | マネージド DB に置き換える場合は削除し `DB_HOST` を外部に向ける |
 | `phpmyadmin` | 内部 80 | `phpmyadmin:latest` | Caddy のサブドメイン + Basic 認証経由でのみアクセス可 |
 
 | 項目 | dev | prod |
@@ -641,6 +641,7 @@ Web / モバイルのスキャン画面はこの API を使わない。入庫か
 | D12 | 開発・デモの API は、FrankenPHP の `php-server`（ワーカーではない通常のモード）で配信する。`php artisan serve` は開発用の 1 プロセスのサーバーで、遅いリクエストがあると、ほかのリクエストが待たされるため。ポートは今までどおり 8000。本番用の構成（`Dockerfile.prod`）は PHP-FPM のまま |
 | D13 | Alexa は、ログインで発行するトークンではなく、Alexa 用のトークン（`php artisan inventory:alexa-token`）を使う。できる操作をトークンの `abilities` に持たせ（品目の参照・払い出し・取り消しのための増加）、ルートに `ability:` の指定がない API には既定で通さない。期限を付け（既定 365 日）、発行のたびに前のものを無効にする。履歴には `source = alexa` を残し、画面で「（Alexa）」と示す |
 | D14 | Alexa での払い出しは、間違った品目や個数で減らさないことを優先する。完全一致でない品名と 10 個以上の払い出しは「はい / いいえ」で確かめ、候補が複数あれば聞き直す。取り消しは、開いているあいだの直前の 1 回だけを、在庫を戻す履歴を足して行う（履歴は消さない） |
+| D15 | DB は MySQL 8.4（LTS）を使う。8.0 はサポートが終わったため。8.0 で作ったデータのボリュームは、8.4 で起動するとそのまま移行される（8.0 へは戻せないので、先にバックアップを取る）。8.0 のときに作ったユーザーは `mysql_native_password` なので、`--mysql-native-password=ON` でこのプラグインを有効にしておく。8.4 で新しく作るユーザーは `caching_sha2_password` になり、PHP（mysqlnd）と phpMyAdmin はどちらでも接続できる |
 
 ## 17. 未決事項
 

@@ -24,7 +24,7 @@ services:
     command: sh -c "./wait-for-db.sh"
 
   db:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: mysql_db
     restart: always
     environment:
@@ -36,7 +36,9 @@ services:
       - "3306:3306"
     volumes:
       - ./mysql:/var/lib/mysql
-    command: --default-authentication-plugin=mysql_native_password
+    # MySQL 8.0 のときに作ったユーザー（mysql_native_password）で入れるよう、8.4 で既定で無効になったプラグインを有効にする。
+    # 8.4 で新しく作るユーザーは caching_sha2_password になる（README の D15）
+    command: --mysql-native-password=ON
     healthcheck:
       test:
         - CMD

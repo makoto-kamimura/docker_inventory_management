@@ -41,7 +41,7 @@
   - [1. 概要](#1-概要) / [2. 用語](#2-用語) / [3. ユーザー種別と権限](#3-ユーザー種別と権限) / [4. 基本フロー](#4-基本フロー) / [5. 画面一覧](#5-画面一覧)
   - [6. 機能要件](#6-機能要件) / [7. Alexa スキル](#7-alexa-スキル) / [8. 開発ロードマップ](#8-開発ロードマップ)
 - [第2部 技術説明](#第2部-技術説明)
-  - [9. 技術スタックとシステム構成](#9-技術スタックとシステム構成)（[クイックスタート](#96-クイックスタート)を含む）
+  - [9. 技術スタックとシステム構成](#9-技術スタックとシステム構成)（[クイックスタート](#96-クイックスタート)・[CI と Issue の対応](#97-ci-と-issue-の対応)を含む）
   - [10. 認証の実装](#10-認証の実装) / [11. 機能ごとの実装方針](#11-機能ごとの実装方針) / [12. データモデル](#12-データモデル) / [13. API](#13-api)
   - [14. 非機能要件](#14-非機能要件) / [15. 本番デプロイ構成](#15-本番デプロイ構成)
 - [付録](#付録)
@@ -403,6 +403,20 @@ npx expo start
 ```
 
 詳細（モード切替・Docker を介さない直接起動・実機での実行・EAS Build・トラブルシュート）は [docs/runbooks/operation.md](docs/runbooks/operation.md) を参照。
+
+### 9.7 CI と Issue の対応
+
+すべての PR と `main` への push で、GitHub Actions の CI（`.github/workflows/ci.yml`）が動く。**PR は CI が通ってからマージする**（ブランチの保護は使っていないので、マージする人が結果を確かめる）。
+
+| ジョブ | 内容 |
+|---|---|
+| `backend` | PHP 8.4 で `composer install` → `php artisan test`（SQLite のメモリ上の DB） |
+| `web` | Node 22 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm run build` |
+| `alexa` | Node 22 で `npm ci` → `npm test`（`node --test`） |
+| `mobile` | Node 22 で `npm ci` → `tsc --noEmit` |
+| `automation-guard` | AI エージェントの PR（ブランチ `claude/`）だけ。認証・スキーマ・依存・`platform/`・`.github/`・`docs/automation/` などに触れていたら落とす（`automation-guard.yml`。`pull_request_target` で `main` の定義のまま動かし、PR のコードは取り出さない） |
+
+不具合・要望は GitHub の Issue で受け付ける（`.github/ISSUE_TEMPLATE/` のテンプレートを使う）。運用者が Issue にラベル `ai-fix` を付けるか、所有者が自分で Issue を立てると、Claude Code のルーティンが内容を分析し、仕様と違う動作や仕様にない要望なら修正の下書きの PR を作る（仕様どおりの動作などはコメントで答える）。マージは運用者が行う。手順は [docs/automation/](docs/automation/README.md) にある。脆弱性は Issue に書かず、GitHub の非公開の報告（Security → Report a vulnerability）で送ってほしい（ルーティンは脆弱性と読める Issue には何も書かない）。
 
 ## 10. 認証の実装
 

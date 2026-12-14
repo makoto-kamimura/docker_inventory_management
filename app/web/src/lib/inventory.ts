@@ -205,8 +205,31 @@ export function filterItems(
   return items;
 }
 
-/** color は補充モード (カテゴリごと) のときのカテゴリ色 (棚卸しモード・未設定は null) */
-export type ItemSection = { key: string; title: string; color: string | null; items: Item[] };
+/**
+ * 保管場所の説明を、空白 (全角の空白・改行を含む) で区切った段に分ける。
+ * 「倉庫A 棚2 上段」→ ["倉庫A", "棚2", "上段"]。画面では段ごとに囲んで出す。
+ */
+export function locationSegments(description: string): string[] {
+  const segments = description.split(/\s+/).filter(Boolean);
+  return segments.length > 0 ? segments : [description];
+}
+
+/** 段を「›」でつないだ 1 行の表記。選択肢や確認の文など、文字だけで出すところに使う */
+export function formatLocation(description: string): string {
+  return locationSegments(description).join(" › ");
+}
+
+/**
+ * color は補充モード (カテゴリごと) のときのカテゴリ色 (棚卸しモード・未設定は null)。
+ * location は棚卸しモードの保管場所のセクション (title が保管場所の説明) のとき true
+ */
+export type ItemSection = {
+  key: string;
+  title: string;
+  color: string | null;
+  location: boolean;
+  items: Item[];
+};
 
 /**
  * セクションの中の並び。棚卸しモードはカテゴリ → グループ、補充モードはグループの順にし、
@@ -261,6 +284,7 @@ export function buildSections(
       key: `${groupBy}-${g.id}`,
       title: g.title,
       color: groupBy === "category" ? categoryColor(g.id) : null,
+      location: groupBy === "storage",
       items: sortSectionItems(buckets.get(g.id) ?? [], groupBy, categories),
     }))
     .filter((s) => filter === "all" || s.items.length > 0);
@@ -269,6 +293,7 @@ export function buildSections(
       key: `${groupBy}-none`,
       title: groupBy === "category" ? "(カテゴリ未設定)" : "(保管場所未設定)",
       color: null,
+      location: false,
       items: sortSectionItems(orphan, groupBy, categories),
     });
   }

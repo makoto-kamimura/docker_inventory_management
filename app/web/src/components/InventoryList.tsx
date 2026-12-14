@@ -31,7 +31,7 @@ import {
   type ListFilter,
   type StockStatus,
 } from "@/lib/inventory";
-import { Badge, EmptyState, ReloadButton, SegControl, cls, type Tone } from "./ui";
+import { Badge, EmptyState, LocationPath, ReloadButton, SegControl, cls, type Tone } from "./ui";
 
 const STATUS_TONE: Record<Exclude<StockStatus, "ok">, Tone> = {
   out: "danger",
@@ -139,6 +139,7 @@ function ItemSection({
     <MapPin aria-hidden className="h-4 w-4 shrink-0 text-zinc-400" />
   );
   const count = <Badge>{section.items.length} 件</Badge>;
+  const title = section.location ? <LocationPath description={section.title} /> : section.title;
   // カテゴリ色の左バー (棚卸しモード・未設定はグレー)
   const bar = { borderLeftColor: section.color ?? "transparent" };
 
@@ -147,7 +148,7 @@ function ItemSection({
       <div className="flex items-center gap-2 border-l-4 px-4 py-3 text-zinc-400" style={bar}>
         <span className="w-4" />
         {marker}
-        <h3 className="flex-1 font-medium">{section.title}</h3>
+        <h3 className="min-w-0 flex-1 font-medium">{title}</h3>
         {count}
       </div>
     );
@@ -161,7 +162,7 @@ function ItemSection({
           className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-open:rotate-90"
         />
         {marker}
-        <h3 className="flex-1 font-medium">{section.title}</h3>
+        <h3 className="min-w-0 flex-1 font-medium">{title}</h3>
         {count}
       </summary>
       <ul className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
@@ -226,7 +227,7 @@ function ItemRow({
           <AttributeButton
             icon={MapPin}
             title="保管場所を編集"
-            value={item.storage_location ? <AttrBadge>{item.storage_location.description}</AttrBadge> : null}
+            value={item.storage_location ? <LocationPath description={item.storage_location.description} size="sm" /> : null}
             placeholder="保管場所未設定"
             onClick={() => onAction("storage", item)}
           />

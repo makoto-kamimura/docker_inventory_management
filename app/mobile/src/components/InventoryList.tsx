@@ -8,6 +8,7 @@ import {
   STOCK_STATUS_LABEL,
   averageAmount,
   buildSections,
+  formatLocation,
   formatYen,
   isExpired,
   stockStatus,
@@ -17,7 +18,17 @@ import {
   type StockStatus,
 } from "../inventory";
 import { colors, styles } from "../styles";
-import { Badge, ChipSelect, EmptyState, IconButton, ScreenIntro, SmallButton, type Tone } from "./ui";
+import {
+  Badge,
+  ChipSelect,
+  EmptyState,
+  IconButton,
+  LocationPath,
+  LocationText,
+  ScreenIntro,
+  SmallButton,
+  type Tone,
+} from "./ui";
 
 const STATUS_TONE: Record<Exclude<StockStatus, "ok">, Tone> = {
   out: "danger",
@@ -124,7 +135,7 @@ function ItemSection({
       <Pressable
         style={[styles.sectionHeader, !open && styles.sectionHeaderNoBorder]}
         onPress={() => setExpanded((v) => !v)}
-        accessibilityLabel={`${section.title} を${expanded ? "折りたたむ" : "展開する"}`}
+        accessibilityLabel={`${section.location ? formatLocation(section.title) : section.title} を${expanded ? "折りたたむ" : "展開する"}`}
       >
         <View style={styles.sectionTitleRow}>
           <Text style={styles.sectionChevron}>{expanded ? "▼" : "▶"}</Text>
@@ -133,7 +144,11 @@ function ItemSection({
           ) : (
             <Text style={styles.sectionChevron}>📍</Text>
           )}
-          <Text style={styles.sectionTitle}>{section.title}</Text>
+          {section.location ? (
+            <LocationPath description={section.title} />
+          ) : (
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+          )}
         </View>
         <Badge label={`${section.items.length} 件`} />
       </Pressable>
@@ -192,7 +207,7 @@ function ItemRow({
           label="保管場所を編集"
           value={
             item.storage_location ? (
-              <Text style={styles.attrBadge}>{item.storage_location.description}</Text>
+              <LocationText description={item.storage_location.description} />
             ) : null
           }
           placeholder="保管場所未設定"

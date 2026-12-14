@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
+  ChevronRight,
   CircleAlert,
   CircleCheck,
   Info,
@@ -10,7 +11,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import type { Option } from "@/lib/inventory";
+import { locationSegments, type Option } from "@/lib/inventory";
 
 export const cls = {
   input:
@@ -390,5 +391,34 @@ export function ListCard({
         <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">{children}</ul>
       )}
     </section>
+  );
+}
+
+const LOCATION_SEGMENT = {
+  sm: "rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  md: "rounded-md border border-zinc-200 bg-surface px-2 py-0.5 text-sm font-medium dark:border-zinc-700",
+  lg: "rounded-lg border border-primary/30 bg-surface px-2.5 py-1 text-lg font-bold",
+};
+
+/**
+ * 保管場所を、空白で区切った段ごとに囲んで「›」でつなぐ (「倉庫A 棚2 上段」→ [倉庫A] › [棚2] › [上段])。
+ * sm は品目の行、md は見出しと一覧、lg は入庫のあとの案内
+ */
+export function LocationPath({
+  description,
+  size = "md",
+}: {
+  description: string;
+  size?: keyof typeof LOCATION_SEGMENT;
+}) {
+  return (
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
+      {locationSegments(description).map((segment, i) => (
+        <Fragment key={i}>
+          {i > 0 && <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-zinc-400" />}
+          <span className={`break-all ${LOCATION_SEGMENT[size]}`}>{segment}</span>
+        </Fragment>
+      ))}
+    </span>
   );
 }

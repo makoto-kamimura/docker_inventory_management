@@ -10,7 +10,7 @@ import {
   parseAmount,
 } from "@/lib/inventory";
 import { ArrowDownToLine, ArrowUpFromLine, Barcode, MapPin, TriangleAlert } from "lucide-react";
-import { Badge, Callout, Hint, Modal, ModalActions, cls, useBusy } from "./ui";
+import { Badge, Callout, Hint, LocationPath, Modal, ModalActions, cls, useBusy } from "./ui";
 
 export function NameEditModal({
   item,
@@ -518,7 +518,9 @@ export function PutAwayModal({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-primary">しまう場所</p>
-            <p className="whitespace-pre-wrap break-words text-lg font-bold">{location}</p>
+            <div className="mt-1">
+              <LocationPath description={location} size="lg" />
+            </div>
           </div>
         </div>
       ) : (

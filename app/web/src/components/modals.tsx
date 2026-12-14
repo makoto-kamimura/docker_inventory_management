@@ -9,7 +9,7 @@ import {
   isValidAmount,
   parseAmount,
 } from "@/lib/inventory";
-import { ArrowDownToLine, ArrowUpFromLine, Barcode, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Barcode, MapPin, TriangleAlert } from "lucide-react";
 import { Badge, Callout, Hint, Modal, ModalActions, cls, useBusy } from "./ui";
 
 export function NameEditModal({
@@ -486,6 +486,54 @@ export function ScanActionModal({
       <ModalActions>
         <button type="button" onClick={onClose} className={cls.secondaryButton}>
           キャンセル
+        </button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+/** スキャンから入庫したあと、登録してある保管場所を案内する。未設定ならその場で設定に進める */
+export function PutAwayModal({
+  item,
+  stock,
+  onClose,
+  onSetStorage,
+}: {
+  item: Item;
+  stock: number;
+  onClose: () => void;
+  onSetStorage: () => void;
+}) {
+  const location = item.storage_location?.description;
+
+  return (
+    <Modal title="入庫しました" onClose={onClose}>
+      <Callout tone="success">
+        <span className="break-words">{item.name}</span> の在庫を +1 しました（在庫: {stock}）
+      </Callout>
+      {location ? (
+        <div className="flex items-start gap-3 rounded-xl border-2 border-primary/40 bg-primary/5 p-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">
+            <MapPin aria-hidden className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-primary">しまう場所</p>
+            <p className="whitespace-pre-wrap break-words text-lg font-bold">{location}</p>
+          </div>
+        </div>
+      ) : (
+        <Callout tone="warning" title="保管場所が登録されていません">
+          保管場所を設定しておくと、次に入庫したときにしまう場所を案内します。
+        </Callout>
+      )}
+      <ModalActions>
+        {!location && (
+          <button type="button" onClick={onSetStorage} className={cls.secondaryButton}>
+            保管場所を設定
+          </button>
+        )}
+        <button type="button" onClick={onClose} autoFocus className={cls.primaryButton}>
+          OK
         </button>
       </ModalActions>
     </Modal>

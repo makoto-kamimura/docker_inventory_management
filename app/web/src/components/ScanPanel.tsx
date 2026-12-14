@@ -14,7 +14,7 @@ const STEPS = [
     icon: ArrowDownToLine,
     tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
     title: "登録済みなら入庫 / 払い出し",
-    body: "買ってきたら「入庫 (+1)」、使ったら「払い出し (-1)」を選びます。",
+    body: "買ってきたら「入庫 (+1)」、使ったら「払い出し (-1)」を選びます。入庫すると、しまう場所を案内します。",
   },
   {
     icon: PackagePlus,

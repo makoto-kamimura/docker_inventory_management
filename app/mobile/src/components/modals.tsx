@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { api, type Item, type ItemHistory } from "../api";
@@ -351,6 +352,48 @@ export function ScanActionModal({
       )}
       <View style={styles.actions}>
         <SmallButton label="キャンセル" onPress={onClose} />
+      </View>
+    </Overlay>
+  );
+}
+
+/** スキャンから入庫したあと、登録してある保管場所を案内する。未設定ならその場で設定に進める */
+export function PutAwayModal({
+  item,
+  stock,
+  onClose,
+  onSetStorage,
+}: {
+  item: Item;
+  stock: number;
+  onClose: () => void;
+  onSetStorage: () => void;
+}) {
+  const location = item.storage_location?.description;
+
+  return (
+    <Overlay title="入庫しました" onClose={onClose}>
+      <Callout tone="success">
+        {item.name} の在庫を +1 しました（在庫: {stock}）
+      </Callout>
+      {location ? (
+        <View style={styles.putAwayBox}>
+          <View style={styles.putAwayIcon}>
+            <MapPin size={20} color={colors.primary} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.putAwayLabel}>しまう場所</Text>
+            <Text style={styles.putAwayText}>{location}</Text>
+          </View>
+        </View>
+      ) : (
+        <Callout tone="warning">
+          保管場所が登録されていません。設定しておくと、次に入庫したときにしまう場所を案内します。
+        </Callout>
+      )}
+      <View style={styles.actions}>
+        {!location && <SmallButton label="保管場所を設定" onPress={onSetStorage} />}
+        <PrimaryButton label="OK" onPress={onClose} />
       </View>
     </Overlay>
   );

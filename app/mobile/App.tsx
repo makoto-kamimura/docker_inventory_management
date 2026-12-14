@@ -27,6 +27,7 @@ import {
   BarcodeEditModal,
   HistoryModal,
   NameEditModal,
+  PutAwayModal,
   ScanActionModal,
   SelectModal,
 } from "./src/components/modals";
@@ -60,7 +61,9 @@ const TABS: { value: Tab; label: string }[] = [
 
 // 削除は確認アラートで行うためダイアログにはしない
 type Dialog =
-  | { kind: Exclude<ItemAction, "delete"> | "category" | "amount" | "scanAction"; item: Item }
+  // amount の fromScan: スキャンから入庫したとき (補充のあとにしまう場所を案内する)
+  | { kind: Exclude<ItemAction, "delete"> | "category" | "amount" | "scanAction"; item: Item; fromScan?: boolean }
+  | { kind: "putAway"; item: Item; stock: number }
   // target 指定時はその品目へのバーコード設定、未指定なら在庫 +1 / 物品追加
   | { kind: "scanner"; target: Item | null };
 
@@ -177,9 +180,9 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
   };
 
   // 在庫0からの補充は金額・期限の入力を挟む (その場合は false)
-  const handleIncrement = async (item: Item) => {
+  const handleIncrement = async (item: Item, fromScan = false) => {
     if (item.stock > 0) return perform("在庫増失敗", () => api.incrementItem(item.id));
-    setDialog({ kind: "amount", item });
+    setDialog({ kind: "amount", item, fromScan });
     return false;
   };
 
@@ -242,10 +245,11 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
     setTab("item");
   };
 
+  // 入庫できたら、しまう場所を案内する
   const handleScanIncrement = async (item: Item) => {
     closeDialog();
-    if (await handleIncrement(item)) {
-      Alert.alert("在庫を +1 しました", `${item.name} (在庫: ${item.stock + 1})`);
+    if (await handleIncrement(item, true)) {
+      setDialog({ kind: "putAway", item, stock: item.stock + 1 });
     }
   };
 
@@ -333,8 +337,18 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
             onClose={closeDialog}
             onConfirm={async (amount, expiresAt) => {
               closeDialog();
-              await perform("在庫増失敗", () => api.incrementItem(item.id, amount, expiresAt));
+              const ok = await perform("在庫増失敗", () => api.incrementItem(item.id, amount, expiresAt));
+              if (ok && d.fromScan) setDialog({ kind: "putAway", item, stock: item.stock + 1 });
             }}
+          />
+        );
+      case "putAway":
+        return (
+          <PutAwayModal
+            item={item}
+            stock={d.stock}
+            onClose={closeDialog}
+            onSetStorage={() => setDialog({ kind: "storage", item })}
           />
         );
       case "scanAction":

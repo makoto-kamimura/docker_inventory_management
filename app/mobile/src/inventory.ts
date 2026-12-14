@@ -209,8 +209,29 @@ export function filterItems(
 export type ItemSection = { key: string; title: string; color: string | null; items: Item[] };
 
 /**
+ * セクションの中の並び。棚卸しモードはカテゴリ → グループ、補充モードはグループの順にし、
+ * 同じグループの中は API の順 (品目名順) のままにする。グループのない品目はグループのあとに置く。
+ */
+function sortSectionItems(items: Item[], groupBy: GroupBy, categories: Category[]): Item[] {
+  const categoryRank = new Map(categories.map((c, i) => [c.id, i]));
+  const rankOfCategory = (it: Item) => categoryRank.get(it.category_id) ?? categories.length;
+  const compareGroup = (a: Item, b: Item) => {
+    if (a.group_id === b.group_id) return 0;
+    if (a.group_id == null) return 1;
+    if (b.group_id == null) return -1;
+    const byName = (a.group?.name ?? "").localeCompare(b.group?.name ?? "", "ja");
+    return byName !== 0 ? byName : a.group_id - b.group_id;
+  };
+  return [...items].sort(
+    (a, b) =>
+      (groupBy === "storage" ? rankOfCategory(a) - rankOfCategory(b) : 0) || compareGroup(a, b),
+  );
+}
+
+/**
  * 一覧を、補充モードならカテゴリ、棚卸しモードなら保管場所のセクションに分ける。
  * フィルタ中は該当品目のないセクションを省き、未設定の品目は末尾にまとめる。
+ * セクションの中は sortSectionItems の順に並べる。
  */
 export function buildSections(
   items: Item[],
@@ -240,7 +261,7 @@ export function buildSections(
       key: `${groupBy}-${g.id}`,
       title: g.title,
       color: groupBy === "category" ? categoryColor(g.id) : null,
-      items: buckets.get(g.id) ?? [],
+      items: sortSectionItems(buckets.get(g.id) ?? [], groupBy, categories),
     }))
     .filter((s) => filter === "all" || s.items.length > 0);
   if (orphan.length > 0) {
@@ -248,7 +269,7 @@ export function buildSections(
       key: `${groupBy}-none`,
       title: groupBy === "category" ? "(カテゴリ未設定)" : "(保管場所未設定)",
       color: null,
-      items: orphan,
+      items: sortSectionItems(orphan, groupBy, categories),
     });
   }
   return sections;

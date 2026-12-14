@@ -6,6 +6,7 @@ import {
   ChevronRight,
   History,
   Layers,
+  ListChecks,
   MapPin,
   Minus,
   PackageOpen,
@@ -65,6 +66,8 @@ export function InventoryList({
   onChangeFilter,
   onChangeGroupBy,
   onReload,
+  organizeCount,
+  onOrganize,
   ...handlers
 }: {
   items: Item[];
@@ -76,6 +79,8 @@ export function InventoryList({
   onChangeFilter: (next: ListFilter) => void;
   onChangeGroupBy: (next: GroupBy) => void;
   onReload: () => void;
+  organizeCount: number;
+  onOrganize: () => void;
 } & RowHandlers) {
   const sections = useMemo(
     () => buildSections(items, filter, groupBy, categories, storageLocations),
@@ -88,7 +93,17 @@ export function InventoryList({
         <div className="flex flex-wrap items-center gap-2">
           <SegControl value={filter} onChange={onChangeFilter} options={LIST_FILTER_OPTIONS} />
           <SegControl value={groupBy} onChange={onChangeGroupBy} options={GROUP_BY_OPTIONS} />
-          <span className="ml-auto">
+          <span className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOrganize}
+              title="カテゴリとグループの整理の提案"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            >
+              <ListChecks aria-hidden className="h-4 w-4 text-primary" />
+              整理
+              {organizeCount > 0 && <Badge tone="info">{organizeCount}</Badge>}
+            </button>
             <ReloadButton onClick={onReload} />
           </span>
         </div>

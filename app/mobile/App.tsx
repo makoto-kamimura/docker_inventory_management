@@ -1,5 +1,5 @@
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, SafeAreaView, Text, View } from "react-native";
 import {
   api,
@@ -27,6 +27,7 @@ import {
   BarcodeEditModal,
   HistoryModal,
   NameEditModal,
+  OrganizeModal,
   PutAwayModal,
   ScanActionModal,
   SelectModal,
@@ -45,6 +46,7 @@ import {
   type ListFilter,
   type Screen,
 } from "./src/inventory";
+import { applyOrganize, organizeSuggestions, placeDraft, updateDraft } from "./src/organize";
 import { styles } from "./src/styles";
 
 type Tab = Screen;
@@ -66,7 +68,8 @@ type Dialog =
   | { kind: Exclude<ItemAction, "delete"> | "category" | "amount" | "scanAction"; item: Item; fromScan?: boolean }
   | { kind: "putAway"; item: Item; stock: number }
   // target 指定時はその品目へのバーコード設定、未指定なら在庫 +1 / 物品追加
-  | { kind: "scanner"; target: Item | null };
+  | { kind: "scanner"; target: Item | null }
+  | { kind: "organize" };
 
 const EMPTY_INVENTORY: Inventory = {
   items: [],
@@ -128,6 +131,11 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
   });
 
   const { items, categories, storageLocations, itemGroups } = inventory;
+  const masters = useMemo(() => ({ categories, groups: itemGroups }), [categories, itemGroups]);
+  const organizeList = useMemo(
+    () => organizeSuggestions(items, categories, itemGroups),
+    [items, categories, itemGroups],
+  );
 
   const reload = useCallback(async () => {
     try {
@@ -242,7 +250,12 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
       return;
     }
     closeDialog();
-    setDraft((d) => draftFromBarcode(barcode, d.categoryId));
+    setDraft((d) =>
+      placeDraft(draftFromBarcode(barcode, d.categoryId), latest.items, {
+        categories: latest.categories,
+        groups: latest.itemGroups,
+      }),
+    );
     setTab("item");
   };
 
@@ -269,6 +282,17 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
           onClose={closeDialog}
           onScanned={(barcode) => handleScanned(barcode, target)}
           targetLabel={target ? `${target.name} にバーコードを設定` : null}
+        />
+      );
+    }
+    if (d.kind === "organize") {
+      return (
+        <OrganizeModal
+          suggestions={organizeList}
+          onApply={async (targets) => {
+            await perform("整理の当てはめ失敗", () => applyOrganize(api, targets));
+          }}
+          onClose={closeDialog}
         />
       );
     }
@@ -424,6 +448,8 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
           onChangeFilter={setListFilter}
           onChangeGroupBy={setGroupBy}
           onRefresh={onRefresh}
+          organizeCount={organizeList.length}
+          onOrganize={() => setDialog({ kind: "organize" })}
           onIncrement={(item) => void handleIncrement(item)}
           onDecrement={(item) => void handleDecrement(item)}
           onAction={handleAction}
@@ -433,7 +459,7 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
       {tab === "item" && (
         <ItemForm
           draft={draft}
-          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          onChange={(patch) => setDraft((d) => updateDraft(d, patch, items, masters))}
           onSubmit={() => void handleAddItem()}
           categories={categories}
           itemGroups={itemGroups}

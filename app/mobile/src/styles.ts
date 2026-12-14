@@ -416,6 +416,11 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.surface,
   },
+  organizeCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 4 },
+  organizeTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  organizeLine: { fontSize: 12, color: colors.textSub },
+  autoHint: { flexDirection: "row", alignItems: "flex-start", gap: 4, marginTop: 4 },
+  autoHintText: { flex: 1, fontSize: 12, color: colors.primaryText },
   putAwayLabel: { fontSize: 12, fontWeight: "600", color: colors.primaryText },
   scanChoiceRow: { flexDirection: "row", gap: 12 },
   scanChoice: {

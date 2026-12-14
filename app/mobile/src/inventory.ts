@@ -309,6 +309,9 @@ export function averageAmount(item: Item): number | null {
 
 // --- 物品追加 ----------------------------------------------------------------
 
+/** 名前・バーコードから自動で選ぶ欄 (organize.ts の placeDraft) */
+export type PlacementKey = "categoryId" | "groupId" | "storageLocationId";
+
 export type ItemDraft = {
   name: string;
   categoryId: number | null;
@@ -319,6 +322,10 @@ export type ItemDraft = {
   expiresAt: string;
   // バーコードスキャンで未登録だったときに引き継ぐ
   barcode: string | null;
+  // 利用者が自分で選んだ欄。名前やバーコードが変わっても、自動では変えない
+  manual: Record<PlacementKey, boolean>;
+  // 自動で選んだ欄の理由と、選ぶ前の値 (推定がなくなったら戻す)
+  auto: Partial<Record<PlacementKey, { reason: string; previous: number | null }>>;
 };
 
 /** 空の入力。カテゴリは連続登録しやすいよう引き継ぐ */
@@ -332,6 +339,8 @@ export function emptyDraft(categoryId: number | null = null): ItemDraft {
     amount: "",
     expiresAt: "",
     barcode: null,
+    manual: { categoryId: false, groupId: false, storageLocationId: false },
+    auto: {},
   };
 }
 

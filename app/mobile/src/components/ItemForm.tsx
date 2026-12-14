@@ -1,8 +1,20 @@
+import { Wand } from "lucide-react-native";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { Category, ItemGroup, StorageLocation } from "../api";
 import { canSubmitDraft, draftStock, formatLocation, type ItemDraft } from "../inventory";
 import { colors, styles } from "../styles";
 import { Callout, ChipSelect, DateField, FieldLabel, FooterButton, Hint, ScreenIntro } from "./ui";
+
+/** 名前・バーコードから自動で選んだときの理由 */
+function AutoHint({ reason }: { reason?: string }) {
+  if (!reason) return null;
+  return (
+    <View style={styles.autoHint}>
+      <Wand size={14} color={colors.primary} />
+      <Text style={styles.autoHintText}>自動で選びました（{reason}）</Text>
+    </View>
+  );
+}
 
 export function ItemForm({
   draft,
@@ -25,7 +37,7 @@ export function ItemForm({
         <ScreenIntro screen="item" />
         <View style={styles.card}>
           <Text style={styles.h2}>新しい物品</Text>
-          <Hint>名前とカテゴリを入れると追加できます。ほかの項目はあとから一覧で変更できます。</Hint>
+          <Hint>名前とカテゴリを入れると追加できます。名前やバーコードから、似た品目に合わせてカテゴリ・グループ・保管場所を自動で選びます。</Hint>
           {draft.barcode && (
             <View style={styles.barcodeNotice}>
               <Text style={styles.barcodeNoticeLabel}>スキャンしたバーコード</Text>
@@ -57,6 +69,7 @@ export function ItemForm({
               onChange={(categoryId) => onChange({ categoryId })}
             />
           )}
+          <AutoHint reason={draft.auto.categoryId?.reason} />
           <FieldLabel label="初期在庫" />
           <TextInput
             style={styles.input}
@@ -94,6 +107,7 @@ export function ItemForm({
             value={draft.groupId}
             onChange={(groupId) => onChange({ groupId })}
           />
+          <AutoHint reason={draft.auto.groupId?.reason} />
           <Hint>銘柄違いなど、同じ用途の物品をまとめるときに使います。</Hint>
           <FieldLabel label="保管場所" />
           <ChipSelect
@@ -104,6 +118,7 @@ export function ItemForm({
             value={draft.storageLocationId}
             onChange={(storageLocationId) => onChange({ storageLocationId })}
           />
+          <AutoHint reason={draft.auto.storageLocationId?.reason} />
         </View>
       </ScrollView>
       <FooterButton disabled={!canSubmitDraft(draft)} onPress={onSubmit} />

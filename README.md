@@ -235,8 +235,8 @@ Alexa   : 「ストクルを閉じます。」
 
 | インテント | 役割 | サンプル発話（抜粋） |
 |---|---|---|
-| `DecrementStockIntent` | 払い出し。スロット `ItemName`（`ITEM_NAME`）と `Quantity`（`AMAZON.NUMBER`。省略時 1） | `{ItemName}` / `{ItemName}を払い出して` / `{ItemName}を{Quantity}個使った` |
-| `CheckStockIntent` | 在庫の確認（スロット `ItemName`） | `{ItemName}の在庫は` / `{ItemName}は何個ある` / `{ItemName}の残り` |
+| `DecrementStockIntent` | 払い出し。スロット `ItemName`（`ITEM_NAME`）と `Quantity`（`AMAZON.NUMBER`。省略時 1） | `{ItemName}` / `{ItemName} を払い出して` / `{ItemName} を {Quantity} 個使った` |
+| `CheckStockIntent` | 在庫の確認（スロット `ItemName`） | `{ItemName} の在庫は` / `{ItemName} は何個ある` / `{ItemName} の残り` |
 | `UndoIntent` | 直前の払い出しの取り消し | 取り消して / 元に戻して / 間違えた |
 | `AMAZON.YesIntent` | 確かめたときの「はい」 | はい / お願いします / それで |
 | `AMAZON.NoIntent` | 確かめたときの「いいえ」（払い出しをやめる）。それ以外のときは終了 | 大丈夫 / いいえ / やめて |
@@ -245,6 +245,7 @@ Alexa   : 「ストクルを閉じます。」
 | `AMAZON.FallbackIntent` | 聞き取れないときに品名を聞き直す | （組み込み） |
 
 - 対話モデルは `app/alexa/interaction-model/ja-JP.json`。スロット型 `ITEM_NAME` の登録値は例として置いているもので、実際の品名は、スキルを開いたとき（または最初の応答のとき）に API から読み、**動的エンティティ**として Alexa に渡す（最大 100 件）。これに当たった発話は、品目 ID で特定する。
+- 日本語のサンプル発話では、スロットの前後を半角スペースで区切る（`{ItemName} を {Quantity} 個使った`）。続けて書くと、モデルのビルドが `Parsing error in sample` で失敗する。
 - 動的エンティティに当たらなかったときは、品名で探す。完全一致を優先し、なければ部分一致（2 文字以上）で探す。比べるときは全角半角・大文字小文字・空白・ひらがな / カタカナをそろえる（`lib/match.js`）。
 - 品名は利用者が入力したものなので、読み上げの SSML に入れる前にエスケープする。
 

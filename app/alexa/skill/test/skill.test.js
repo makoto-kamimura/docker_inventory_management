@@ -186,10 +186,28 @@ test('ambiguous name asks which one and keeps the quantity', async () => {
 
   assert.deepEqual(mutations(api), []);
   assert.match(res.speech, /ボールペン（黒）、ボールペン（赤）のどれですか？/);
-  const elicit = res.directives.find((d) => d.type === 'Dialog.ElicitSlot');
-  assert.equal(elicit.slotToElicit, 'ItemName');
-  assert.equal(elicit.updatedIntent.slots.Quantity.value, '2');
-  assert.equal(elicit.updatedIntent.slots.ItemName.value, undefined);
+  // Dialog.ElicitSlot は対話モデルにダイアログモデルがないと Alexa がセッションを閉じるので、使わない
+  assert.equal(res.directives.some((d) => d.type.startsWith('Dialog.Elicit')), false);
+  assert.equal(res.ended, false);
+
+  // 次に品名だけを言うと、先に言われた個数で払い出す
+  const next = await call(api, intent('DecrementStockIntent', { ItemName: 'ボールペン（赤）' }), res.attributes);
+  assert.deepEqual(mutations(api), [['decrement', 4, 2]]);
+  assert.match(next.speech, /ボールペン（赤）を2個払い出しました。/);
+  assert.equal(next.attributes.heldQuantity, undefined);
+});
+
+test('no response uses unsupported dialog directives', async () => {
+  const api = fakeApi(ITEMS);
+  const cases = [
+    intent('DecrementStockIntent', {}),
+    intent('DecrementStockIntent', { ItemName: '鉛筆', Quantity: '3' }),
+    intent('DecrementStockIntent', { ItemName: 'ボールペン' }),
+  ];
+  for (const request of cases) {
+    const res = await call(api, request);
+    assert.equal(res.directives.some((d) => d.type.startsWith('Dialog.Elicit') || d.type === 'Dialog.Delegate'), false);
+  }
 });
 
 test('unknown name asks again instead of closing', async () => {

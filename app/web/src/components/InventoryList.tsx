@@ -141,7 +141,7 @@ function ItemSection({
     <MapPin aria-hidden className="h-4 w-4 shrink-0 text-zinc-400" />
   );
   const count = <Badge>{section.items.length} 件</Badge>;
-  // カテゴリ色の左バー (保管場所別・未設定はグレー)
+  // カテゴリ色の左バー (棚卸しモード・未設定はグレー)
   const bar = { borderLeftColor: section.color ?? "transparent" };
 
   if (section.items.length === 0) {

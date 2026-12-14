@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Barcode, X } from "lucide-react";
+import { Barcode, Wand, X } from "lucide-react";
 import type { Category, ItemGroup, StorageLocation } from "@/lib/api";
 import { canSubmitDraft, draftStock, formatLocation, type ItemDraft } from "@/lib/inventory";
 import { AddForm, Callout, Hint, cls } from "./ui";
@@ -12,11 +12,14 @@ function Field({
   label,
   required = false,
   hint,
+  auto,
   children,
 }: {
   label: string;
   required?: boolean;
   hint?: string;
+  /** 名前・バーコードから自動で選んだときの理由 */
+  auto?: string;
   children: ReactNode;
 }) {
   return (
@@ -30,6 +33,12 @@ function Field({
         )}
       </span>
       {children}
+      {auto && (
+        <span className="flex items-start gap-1 text-xs text-primary">
+          <Wand aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>自動で選びました（{auto}）</span>
+        </span>
+      )}
       {hint && <Hint>{hint}</Hint>}
     </label>
   );
@@ -53,7 +62,7 @@ export function ItemForm({
   return (
     <AddForm
       title="新しい物品"
-      description="名前とカテゴリを入れると追加できます。ほかの項目はあとから一覧で変更できます。"
+      description="名前とカテゴリを入れると追加できます。名前やバーコードから、似た品目に合わせてカテゴリ・グループ・保管場所を自動で選びます。"
       disabled={!canSubmitDraft(draft)}
       onSubmit={onSubmit}
     >
@@ -84,7 +93,7 @@ export function ItemForm({
           className={cls.input}
         />
       </Field>
-      <Field label="カテゴリ" required>
+      <Field label="カテゴリ" required auto={draft.auto.categoryId?.reason}>
         <select
           value={draft.categoryId ?? ""}
           onChange={(e) => onChange({ categoryId: toId(e.target.value) })}
@@ -133,7 +142,7 @@ export function ItemForm({
           </Field>
         </div>
       )}
-      <Field label="グループ" hint="銘柄違いなど、同じ用途の物品をまとめるときに使います。">
+      <Field label="グループ" hint="銘柄違いなど、同じ用途の物品をまとめるときに使います。" auto={draft.auto.groupId?.reason}>
         <select
           value={draft.groupId ?? ""}
           onChange={(e) => onChange({ groupId: toId(e.target.value) })}
@@ -145,7 +154,7 @@ export function ItemForm({
           ))}
         </select>
       </Field>
-      <Field label="保管場所">
+      <Field label="保管場所" auto={draft.auto.storageLocationId?.reason}>
         <select
           value={draft.storageLocationId ?? ""}
           onChange={(e) => onChange({ storageLocationId: toId(e.target.value) })}

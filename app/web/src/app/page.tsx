@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChartLine,
   Layers,
@@ -32,6 +32,7 @@ import {
   ConfirmDeleteModal,
   HistoryModal,
   NameEditModal,
+  OrganizeModal,
   PutAwayModal,
   ScanActionModal,
   SelectEditModal,
@@ -59,6 +60,7 @@ import {
   type ListFilter,
   type Screen,
 } from "@/lib/inventory";
+import { applyOrganize, organizeSuggestions, placeDraft, updateDraft } from "@/lib/organize";
 
 type Tab = Screen;
 
@@ -75,6 +77,7 @@ const TABS: { value: Tab; label: string; icon: LucideIcon }[] = [
 
 // amount の fromScan: スキャンから入庫したとき (補充のあとにしまう場所を案内する)
 type Dialog =
+  | { kind: "organize" }
   | { kind: ItemAction | "amount" | "scanAction"; item: Item; fromScan?: boolean }
   | { kind: "putAway"; item: Item; stock: number }
   | { kind: "scan" };
@@ -152,6 +155,11 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
   });
 
   const { items, categories, storageLocations, itemGroups } = inventory;
+  const masters = useMemo(() => ({ categories, groups: itemGroups }), [categories, itemGroups]);
+  const organizeList = useMemo(
+    () => organizeSuggestions(items, categories, itemGroups),
+    [items, categories, itemGroups],
+  );
 
   const showError = useCallback((e: unknown) => {
     setBanner({ tone: "error", text: errorMessage(e) });
@@ -245,7 +253,12 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
       return;
     }
     closeDialog();
-    setDraft((d) => draftFromBarcode(barcode, d.categoryId));
+    setDraft((d) =>
+      placeDraft(draftFromBarcode(barcode, d.categoryId), latest.items, {
+        categories: latest.categories,
+        groups: latest.itemGroups,
+      }),
+    );
     setTab("item");
   };
 
@@ -267,6 +280,17 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
   const renderDialog = (d: Dialog) => {
     if (d.kind === "scan") {
       return <BarcodeScanModal onClose={closeDialog} onSubmit={handleScan} />;
+    }
+    if (d.kind === "organize") {
+      return (
+        <OrganizeModal
+          suggestions={organizeList}
+          onApply={async (targets) => {
+            await perform(() => applyOrganize(api, targets));
+          }}
+          onClose={closeDialog}
+        />
+      );
     }
     const { item } = d;
     switch (d.kind) {
@@ -424,6 +448,8 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
           onChangeFilter={setListFilter}
           onChangeGroupBy={setGroupBy}
           onReload={reload}
+          organizeCount={organizeList.length}
+          onOrganize={() => setDialog({ kind: "organize" })}
           onIncrement={(item) => void handleIncrement(item)}
           onDecrement={(item) => void handleDecrement(item)}
           onAction={(kind, item) => setDialog({ kind, item })}
@@ -433,7 +459,7 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
       {tab === "item" && (
         <ItemForm
           draft={draft}
-          onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+          onChange={(patch) => setDraft((d) => updateDraft(d, patch, items, masters))}
           onSubmit={handleAddItem}
           categories={categories}
           itemGroups={itemGroups}

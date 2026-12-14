@@ -59,6 +59,8 @@ export function InventoryList({
   onChangeFilter,
   onChangeGroupBy,
   onRefresh,
+  organizeCount,
+  onOrganize,
   ...handlers
 }: {
   items: Item[];
@@ -71,6 +73,8 @@ export function InventoryList({
   onChangeFilter: (next: ListFilter) => void;
   onChangeGroupBy: (next: GroupBy) => void;
   onRefresh: () => void;
+  organizeCount: number;
+  onOrganize: () => void;
 } & RowHandlers) {
   const sections = useMemo(
     () => buildSections(items, filter, groupBy, categories, storageLocations),
@@ -86,7 +90,10 @@ export function InventoryList({
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.label}>絞り込み・表示</Text>
-          <IconButton label="再読み込み" icon="↻" onPress={onRefresh} />
+          <View style={styles.rowActions}>
+            <SmallButton label={organizeCount > 0 ? `整理 (${organizeCount})` : "整理"} onPress={onOrganize} />
+            <IconButton label="再読み込み" icon="↻" onPress={onRefresh} />
+          </View>
         </View>
         <ChipSelect options={LIST_FILTER_OPTIONS} value={filter} onChange={onChangeFilter} />
         <ChipSelect options={GROUP_BY_OPTIONS} value={groupBy} onChange={onChangeGroupBy} />

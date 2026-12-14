@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { api, type Item, type ItemHistory } from "../api";
 import { errorMessage, formatChange, formatYen, isValidAmount, parseAmount } from "../inventory";
+import type { OrganizeSuggestion } from "../organize";
 import { colors, styles } from "../styles";
 import {
   Badge,
@@ -395,6 +396,67 @@ export function PutAwayModal({
       <View style={styles.actions}>
         {!location && <SmallButton label="保管場所を設定" onPress={onSetStorage} />}
         <PrimaryButton label="OK" onPress={onClose} />
+      </View>
+    </Overlay>
+  );
+}
+
+/**
+ * 整理の提案 (organize.ts の organizeSuggestions)。提案ごとに当てはめるか見送るかを選ぶ。
+ * 当てはめると一覧を読み直すので、済んだ提案は suggestions から消える
+ */
+export function OrganizeModal({
+  suggestions,
+  onApply,
+  onClose,
+}: {
+  suggestions: OrganizeSuggestion[];
+  onApply: (targets: OrganizeSuggestion[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
+  const [busy, run] = useBusy();
+  const visible = suggestions.filter((s) => !skipped.has(s.key));
+
+  return (
+    <Overlay title="整理の提案" onClose={onClose}>
+      {visible.length === 0 ? (
+        <Callout tone="success">いまは整理の提案はありません。</Callout>
+      ) : (
+        <>
+          <Hint>
+            同じメーカー（バーコードの先頭）や名前の似た品目、カテゴリ名・グループ名をもとに、カテゴリとグループの直し方を提案します。
+          </Hint>
+          {visible.map((s) => (
+            <View key={s.key} style={styles.organizeCard}>
+              <Text style={styles.organizeTitle}>{s.title}</Text>
+              <Text style={styles.muted}>{s.reason}</Text>
+              {s.lines.map((line, i) => (
+                <Text key={i} style={styles.organizeLine}>
+                  ・{line}
+                </Text>
+              ))}
+              <View style={styles.actions}>
+                <SmallButton
+                  label="見送る"
+                  disabled={busy}
+                  onPress={() => setSkipped((prev) => new Set(prev).add(s.key))}
+                />
+                <PrimaryButton label="当てはめる" disabled={busy} onPress={() => run(() => onApply([s]))} />
+              </View>
+            </View>
+          ))}
+        </>
+      )}
+      <View style={styles.actions}>
+        <SmallButton label="閉じる" onPress={onClose} disabled={busy} />
+        {visible.length > 1 && (
+          <PrimaryButton
+            label={`${visible.length} 件をすべて当てはめる`}
+            disabled={busy}
+            onPress={() => run(() => onApply(visible))}
+          />
+        )}
       </View>
     </Overlay>
   );

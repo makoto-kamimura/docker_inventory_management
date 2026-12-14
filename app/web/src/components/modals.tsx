@@ -9,6 +9,7 @@ import {
   isValidAmount,
   parseAmount,
 } from "@/lib/inventory";
+import type { OrganizeSuggestion } from "@/lib/organize";
 import { ArrowDownToLine, ArrowUpFromLine, Barcode, MapPin, TriangleAlert } from "lucide-react";
 import { Badge, Callout, Hint, LocationPath, Modal, ModalActions, cls, useBusy } from "./ui";
 
@@ -537,6 +538,76 @@ export function PutAwayModal({
         <button type="button" onClick={onClose} autoFocus className={cls.primaryButton}>
           OK
         </button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
+/**
+ * 整理の提案 (organize.ts の organizeSuggestions)。提案ごとに当てはめるか見送るかを選ぶ。
+ * 当てはめると一覧を読み直すので、済んだ提案は suggestions から消える
+ */
+export function OrganizeModal({
+  suggestions,
+  onApply,
+  onClose,
+}: {
+  suggestions: OrganizeSuggestion[];
+  onApply: (targets: OrganizeSuggestion[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
+  const [busy, run] = useBusy();
+  const visible = suggestions.filter((s) => !skipped.has(s.key));
+
+  return (
+    <Modal title="整理の提案" onClose={onClose}>
+      {visible.length === 0 ? (
+        <Callout tone="success">いまは整理の提案はありません。</Callout>
+      ) : (
+        <>
+          <p className="text-sm text-zinc-500">
+            同じメーカー（バーコードの先頭）や名前の似た品目、カテゴリ名・グループ名をもとに、カテゴリとグループの直し方を提案します。
+          </p>
+          <ul className="max-h-[55vh] space-y-3 overflow-y-auto">
+            {visible.map((s) => (
+              <li key={s.key} className="space-y-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+                <p className="text-sm font-semibold">{s.title}</p>
+                <p className="text-xs text-zinc-500">{s.reason}</p>
+                <ul className="space-y-0.5 text-xs text-zinc-700 dark:text-zinc-300">
+                  {s.lines.map((line, i) => (
+                    <li key={i} className="break-words">
+                      ・{line}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setSkipped((prev) => new Set(prev).add(s.key))}
+                    className={cls.secondaryButton}
+                  >
+                    見送る
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => run(() => onApply([s]))} className={cls.primaryButton}>
+                    当てはめる
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <ModalActions>
+        <button type="button" onClick={onClose} disabled={busy} className={cls.secondaryButton}>
+          閉じる
+        </button>
+        {visible.length > 1 && (
+          <button type="button" disabled={busy} onClick={() => run(() => onApply(visible))} className={cls.primaryButton}>
+            {visible.length} 件をすべて当てはめる
+          </button>
+        )}
       </ModalActions>
     </Modal>
   );

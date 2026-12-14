@@ -46,11 +46,17 @@ function resolvedItemId(h, slotName) {
   return null;
 }
 
-/** 個数のスロット。言われなければ 1 */
+/**
+ * 個数のスロット。言われなければ、品名を聞き直す前に言われた個数 (askItemAgain が残す)、それもなければ 1。
+ * 残した個数は、読んだら消す
+ */
 function readQuantity(h) {
+  const session = sessionOf(h);
+  const held = session.heldQuantity;
+  delete session.heldQuantity;
   const raw = Alexa.getSlotValue(h.requestEnvelope, 'Quantity');
   if (raw == null || raw === '' || raw === '?') {
-    return 1;
+    return Number.isInteger(held) ? held : 1;
   }
   const n = Number(raw);
   return Number.isInteger(n) && n >= 1 ? n : null;
@@ -81,19 +87,17 @@ function addItemEntities(h, builder, items) {
   });
 }
 
-/** 払い出しのインテントの中で、品名だけを聞き直す (言われた個数は残す) */
-function elicitItem(h, speech, items) {
-  const intent = h.requestEnvelope.request.intent;
-  const updatedIntent = {
-    name: intent.name,
-    confirmationStatus: 'NONE',
-    slots: {
-      ...intent.slots,
-      ItemName: { name: 'ItemName', confirmationStatus: 'NONE' },
-    },
-  };
-  const builder = ask(h, speech, ASK_ITEM).addElicitSlotDirective('ItemName', updatedIntent);
-  return addItemEntities(h, builder, items).getResponse();
+/**
+ * 品名だけを聞き直す。言われた個数はセッションに残し、次の払い出しで品名だけが言われたときに使う。
+ * Dialog.ElicitSlot は対話モデルにダイアログモデルがないと使えず、Alexa がセッションを閉じるので使わない。
+ * 次の「〇〇」は、対話モデルの「{ItemName}」の例で払い出しのインテントになる
+ */
+function askItemAgain(h, speech, items, quantity) {
+  const session = sessionOf(h);
+  if (Number.isInteger(quantity) && quantity > 1) {
+    session.heldQuantity = quantity;
+  }
+  return addItemEntities(h, ask(h, speech, ASK_ITEM), items).getResponse();
 }
 
 /** API に届かないときの応答 */
@@ -188,10 +192,10 @@ function createHandlers(api) {
       delete sessionOf(h).pending;
 
       const spoken = Alexa.getSlotValue(h.requestEnvelope, 'ItemName');
-      if (!spoken) {
-        return elicitItem(h, `何を払い出しますか？${ASK_ITEM}`, null);
-      }
       const quantity = readQuantity(h);
+      if (!spoken) {
+        return askItemAgain(h, `何を払い出しますか？${ASK_ITEM}`, null, quantity);
+      }
       if (quantity === null) {
         return ask(h, '個数が聞き取れませんでした。もう一度、品名と個数を言ってください。', ASK_ITEM).getResponse();
       }
@@ -215,7 +219,7 @@ function createHandlers(api) {
           // 「マウス」で「マウスウォッシュ」が見つかったときなど。別の品目を減らさないよう確かめる
           return confirmDecrement(h, match.item, quantity, items);
         case 'ambiguous':
-          return elicitItem(h, `${joinNames(match.items)}のどれですか？`, items);
+          return askItemAgain(h, `${joinNames(match.items)}のどれですか？`, items, quantity);
         case 'duplicate':
           return addItemEntities(
             h,
@@ -223,9 +227,9 @@ function createHandlers(api) {
             items
           ).getResponse();
         case 'tooMany':
-          return elicitItem(h, `${said}に当てはまる品目がたくさんあります。品名をもう少し詳しく言ってください。`, items);
+          return askItemAgain(h, `${said}に当てはまる品目がたくさんあります。品名をもう少し詳しく言ってください。`, items, quantity);
         default:
-          return elicitItem(h, `${said}は見つかりませんでした。品名をもう一度言ってください。`, items);
+          return askItemAgain(h, `${said}は見つかりませんでした。品名をもう一度言ってください。`, items, quantity);
       }
     },
   };

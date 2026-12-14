@@ -215,6 +215,7 @@ Alexa シミュレーター (または実機) で `ストクルを開いて` →
 | 「○○は見つかりませんでした」 | 品名の表記が DB と違う。Web で品名を確かめる。品名はスキルを開いたときに API から読んで Alexa に渡す（最大 100 件）ので、品目が多いときは一言で呼ぶより、開いてから言う方が当たりやすい |
 | 「○○という品目が複数あるため、音声では選べません」 | 同じ名前の品目が複数ある。Web で名前を分ける（例：「ボールペン（黒）」） |
 | 新しいインテントが反応しない | `ja-JP.json` を貼り付けてモデルをビルドし直したか確認 |
+| 開いたあと、品名を言うと黙る・「応答に問題があります」と言われる。ログに `The following directives are not supported: Dialog.ElicitSlot` | 対話モデルにダイアログモデルがないのに `Dialog.ElicitSlot` を返している。スキルはこの指示を使わずに聞き直す（README の D22）。古いイメージで動いていないか確かめる |
 | モデルのビルドで `Parsing error in sample` / `The slot … is not referenced in any slot or intent sample` | サンプル発話のスロットの前後に半角スペースがない。`{ItemName}を払い出して` ではなく `{ItemName} を払い出して` と書く（README の 7.3 節） |
 
 ---

@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Layers, MapPin, Pencil, Tags, Trash2 } from "lucide-react";
 import { api, type Category, type Item, type ItemGroup, type StorageLocation } from "@/lib/api";
-import { categoryColor } from "@/lib/inventory";
+import { categoryColor, formatLocation } from "@/lib/inventory";
 import { ConfirmDeleteModal, TextEditModal } from "./modals";
-import { AddForm, Badge, ListCard, cls } from "./ui";
+import { AddForm, Badge, ListCard, LocationPath, cls } from "./ui";
 
 function DeleteButton({ onClick }: { onClick: () => void }) {
   return (
@@ -239,14 +239,14 @@ export function StorageManager({
     <div className="space-y-6">
       <AddForm
         title="保管場所追加"
-        description="棚や部屋など、探すときにわかる書き方がおすすめです。"
+        description="部屋 → 棚 → 段のように、大きい方から空白で区切って書くと、段ごとに分けて表示します。"
         disabled={!description.trim()}
         onSubmit={add}
       >
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="例: キッチン 吊り戸棚の左"
+          placeholder="例: キッチン 吊り戸棚 左"
           rows={2}
           className={cls.input}
         />
@@ -263,7 +263,9 @@ export function StorageManager({
         {storageLocations.map((sl) => (
           <li key={sl.id} className="flex items-start justify-between gap-3 px-4 py-3">
             <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
-            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{sl.description}</span>
+            <span className="min-w-0 flex-1">
+              <LocationPath description={sl.description} />
+            </span>
             <RowActions onEdit={() => setEditTarget(sl)} onDelete={() => setDeleteTarget(sl)} />
           </li>
         ))}
@@ -285,7 +287,7 @@ export function StorageManager({
       {deleteTarget && (
         <ConfirmDeleteModal
           title="保管場所の削除"
-          message={`「${deleteTarget.description}」を削除しますか？`}
+          message={`「${formatLocation(deleteTarget.description)}」を削除しますか？`}
           onClose={() => setDeleteTarget(null)}
           onConfirm={async () => {
             await perform(() => api.deleteStorageLocation(deleteTarget.id));

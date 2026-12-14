@@ -1,10 +1,11 @@
+import { MapPin } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
 import { api, type Category, type Item, type ItemGroup, type StorageLocation } from "../api";
-import { categoryColor } from "../inventory";
+import { categoryColor, formatLocation } from "../inventory";
 import { colors, styles } from "../styles";
 import { TextEditModal } from "./modals";
-import { Badge, FooterButton, Hint, ListCard, ScreenIntro, SmallButton, confirmDelete } from "./ui";
+import { Badge, FooterButton, Hint, ListCard, LocationPath, ScreenIntro, SmallButton, confirmDelete } from "./ui";
 
 /** 編集と削除のボタンを並べる */
 function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
@@ -208,7 +209,7 @@ export function StorageManager({
   const remove = (sl: StorageLocation) =>
     confirmDelete(
       "保管場所の削除",
-      `「${sl.description}」を削除しますか？`,
+      `「${formatLocation(sl.description)}」を削除しますか？`,
       () => void perform("削除失敗", () => api.deleteStorageLocation(sl.id)),
     );
 
@@ -218,12 +219,12 @@ export function StorageManager({
         <ScreenIntro screen="storage" />
         <View style={styles.card}>
           <Text style={styles.h2}>保管場所追加</Text>
-          <Hint>棚や部屋など、探すときにわかる書き方がおすすめです。</Hint>
+          <Hint>部屋 → 棚 → 段のように、大きい方から空白で区切って書くと、段ごとに分けて表示します。</Hint>
           <TextInput
             style={[styles.input, styles.inputMultiline]}
             value={description}
             onChangeText={setDescription}
-            placeholder="例: キッチン 吊り戸棚の左"
+            placeholder="例: キッチン 吊り戸棚 左"
             placeholderTextColor={colors.placeholder}
             multiline
           />
@@ -239,7 +240,10 @@ export function StorageManager({
           keyOf={(sl) => sl.id}
           renderRow={(sl) => (
             <View style={styles.listRow}>
-              <Text style={styles.listRowText}>📍 {sl.description}</Text>
+              <View style={[styles.flex, styles.locationRow]}>
+                <MapPin size={16} color={colors.subtle} />
+                <LocationPath description={sl.description} />
+              </View>
               <RowActions onEdit={() => setEditTarget(sl)} onDelete={() => remove(sl)} />
             </View>
           )}

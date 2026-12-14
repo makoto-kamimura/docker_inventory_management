@@ -1,6 +1,7 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import {
   ChartLine,
+  ChevronRight,
   Layers,
   MapPin,
   Package,
@@ -26,6 +27,7 @@ import {
 } from "react-native";
 import {
   SCREEN_INTRO,
+  locationSegments,
   parseLocalDate,
   toLocalDateString,
   type Option,
@@ -491,5 +493,37 @@ export function ListCard<T>({
         </View>
       )}
     </View>
+  );
+}
+
+/**
+ * 保管場所を、空白で区切った段ごとに囲んで「›」でつなぐ (「倉庫A 棚2 上段」→ [倉庫A] › [棚2] › [上段])。
+ * md は見出しと一覧、lg は入庫のあとの案内
+ */
+export function LocationPath({ description, size = "md" }: { description: string; size?: "md" | "lg" }) {
+  const large = size === "lg";
+  return (
+    <View style={styles.locationPath}>
+      {locationSegments(description).map((segment, i) => (
+        <View key={i} style={styles.locationStep}>
+          {i > 0 && <ChevronRight size={large ? 16 : 14} color={colors.muted} />}
+          <Text style={[styles.locationSegment, large && styles.locationSegmentLarge]}>{segment}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 文の中 (Text の入れ子) に置く版。品目の行で使う */
+export function LocationText({ description }: { description: string }) {
+  return (
+    <>
+      {locationSegments(description).map((segment, i) => (
+        <Text key={i}>
+          {i > 0 && <Text style={styles.attrMuted}> › </Text>}
+          <Text style={styles.attrBadge}>{"\u00a0" + segment + "\u00a0"}</Text>
+        </Text>
+      ))}
+    </>
   );
 }

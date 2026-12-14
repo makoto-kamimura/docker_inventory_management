@@ -52,6 +52,7 @@ import {
   draftToInput,
   emptyDraft,
   errorMessage,
+  formatLocation,
   SCREEN_INTRO,
   type GroupBy,
   type ItemDraft,
@@ -310,7 +311,7 @@ function InventoryApp({ user, onLogout }: { user: User; onLogout: () => void }) 
         return (
           <SelectEditModal
             title={`${item.name} の保管場所`}
-            options={storageLocations.map((sl) => ({ id: sl.id, label: sl.description }))}
+            options={storageLocations.map((sl) => ({ id: sl.id, label: formatLocation(sl.description) }))}
             current={item.storage_location_id ?? null}
             noneLabel="保管場所なし"
             onClose={closeDialog}

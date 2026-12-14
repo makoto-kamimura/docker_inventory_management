@@ -11,6 +11,7 @@ import {
   DateField,
   FieldLabel,
   Hint,
+  LocationPath,
   Overlay,
   PrimaryButton,
   SmallButton,
@@ -383,7 +384,7 @@ export function PutAwayModal({
           </View>
           <View style={styles.flex}>
             <Text style={styles.putAwayLabel}>しまう場所</Text>
-            <Text style={styles.putAwayText}>{location}</Text>
+            <LocationPath description={location} size="lg" />
           </View>
         </View>
       ) : (

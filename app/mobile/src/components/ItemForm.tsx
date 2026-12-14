@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { Category, ItemGroup, StorageLocation } from "../api";
-import { canSubmitDraft, draftStock, type ItemDraft } from "../inventory";
+import { canSubmitDraft, draftStock, formatLocation, type ItemDraft } from "../inventory";
 import { colors, styles } from "../styles";
 import { Callout, ChipSelect, DateField, FieldLabel, FooterButton, Hint, ScreenIntro } from "./ui";
 
@@ -99,7 +99,7 @@ export function ItemForm({
           <ChipSelect
             options={[
               { value: null, label: "なし" },
-              ...storageLocations.map((sl) => ({ value: sl.id, label: sl.description })),
+              ...storageLocations.map((sl) => ({ value: sl.id, label: formatLocation(sl.description) })),
             ]}
             value={draft.storageLocationId}
             onChange={(storageLocationId) => onChange({ storageLocationId })}

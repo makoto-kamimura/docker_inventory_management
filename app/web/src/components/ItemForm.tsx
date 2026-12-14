@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Barcode, X } from "lucide-react";
 import type { Category, ItemGroup, StorageLocation } from "@/lib/api";
-import { canSubmitDraft, draftStock, type ItemDraft } from "@/lib/inventory";
+import { canSubmitDraft, draftStock, formatLocation, type ItemDraft } from "@/lib/inventory";
 import { AddForm, Callout, Hint, cls } from "./ui";
 
 const toId = (value: string) => (value === "" ? null : Number(value));
@@ -153,7 +153,7 @@ export function ItemForm({
         >
           <option value="">保管場所なし</option>
           {storageLocations.map((sl) => (
-            <option key={sl.id} value={sl.id}>{sl.description}</option>
+            <option key={sl.id} value={sl.id}>{formatLocation(sl.description)}</option>
           ))}
         </select>
       </Field>

@@ -165,12 +165,17 @@ export const STOCK_STATUS_LABEL: Record<Exclude<StockStatus, "ok">, string> = {
   soon: "期限間近",
 };
 
+/** 期限 (YYYY-MM-DD) の状態。期限切れ / 30 日以内 / それより先 */
+export function expiryStatus(expiresAt: string, today = startOfToday()): "expired" | "soon" | "ok" {
+  const date = parseLocalDate(expiresAt);
+  if (date < today) return "expired";
+  return date <= expiresSoonLimit(today) ? "soon" : "ok";
+}
+
 export function stockStatus(item: Item, today = startOfToday()): StockStatus {
   if (item.stock <= 0) return "out";
   if (item.nearest_expires_at == null) return "ok";
-  const expiresAt = parseLocalDate(item.nearest_expires_at);
-  if (expiresAt < today) return "expired";
-  return expiresAt <= expiresSoonLimit(today) ? "soon" : "ok";
+  return expiryStatus(item.nearest_expires_at, today);
 }
 
 /**

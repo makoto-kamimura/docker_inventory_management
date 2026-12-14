@@ -24,7 +24,7 @@ import {
   averageAmount,
   buildSections,
   formatYen,
-  isExpired,
+  expiryStatus,
   stockStatus,
   type GroupBy,
   type ItemSection as Section,
@@ -117,7 +117,6 @@ export function InventoryList({
               key={section.key}
               section={section}
               showAvgAmount={filter === "out_of_stock"}
-              showExpiresAt={filter === "expires_soon"}
               {...handlers}
             />
           ))}
@@ -133,7 +132,6 @@ function ItemSection({
 }: {
   section: Section;
   showAvgAmount: boolean;
-  showExpiresAt: boolean;
 } & RowHandlers) {
   const marker = section.color ? (
     <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: section.color }} />
@@ -175,17 +173,21 @@ function ItemSection({
   );
 }
 
+const EXPIRY_TEXT: Record<ReturnType<typeof expiryStatus>, string> = {
+  expired: "text-red-600 dark:text-red-400",
+  soon: "text-amber-600 dark:text-amber-400",
+  ok: "text-zinc-500 dark:text-zinc-400",
+};
+
 function ItemRow({
   item,
   showAvgAmount,
-  showExpiresAt,
   onIncrement,
   onDecrement,
   onAction,
 }: {
   item: Item;
   showAvgAmount: boolean;
-  showExpiresAt: boolean;
 } & RowHandlers) {
   const avgAmount = averageAmount(item);
   const status = stockStatus(item);
@@ -233,15 +235,9 @@ function ItemRow({
               平均単価 {formatYen(avgAmount)}
             </div>
           )}
-          {showExpiresAt && item.nearest_expires_at != null && (
-            <div
-              className={
-                "mt-0.5 text-xs tabular-nums " +
-                (isExpired(item.nearest_expires_at)
-                  ? "text-red-600 dark:text-red-400"
-                  : "text-amber-600 dark:text-amber-400")
-              }
-            >
+          {item.nearest_expires_at != null && (
+            // 期限は常に出す (最も近い期限。期限切れは赤、30 日以内は黄、それより先は灰色)
+            <div className={"mt-0.5 text-xs tabular-nums " + EXPIRY_TEXT[expiryStatus(item.nearest_expires_at)]}>
               期限 {item.nearest_expires_at}
             </div>
           )}

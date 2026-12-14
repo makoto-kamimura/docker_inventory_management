@@ -55,6 +55,67 @@ export function NameEditModal({
   );
 }
 
+/** カテゴリ・グループ・保管場所の名前の編集。multiline は保管場所 (複数行で書ける) 用 */
+export function TextEditModal({
+  title,
+  initialValue,
+  maxLength,
+  multiline = false,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  initialValue: string;
+  maxLength: number;
+  multiline?: boolean;
+  onClose: () => void;
+  onSave: (value: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(initialValue);
+  const [saving, run] = useBusy();
+  const trimmed = value.trim();
+  const canSave = !saving && trimmed !== "" && trimmed !== initialValue;
+
+  const submit = () => {
+    if (canSave) void run(() => onSave(trimmed));
+  };
+
+  return (
+    <Modal title={title} onClose={onClose}>
+      {multiline ? (
+        <textarea
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={maxLength}
+          rows={3}
+          className={cls.input}
+          autoFocus
+        />
+      ) : (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={maxLength}
+          className={cls.input}
+          autoFocus
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submit();
+          }}
+        />
+      )}
+      <ModalActions>
+        <button type="button" onClick={onClose} disabled={saving} className={cls.secondaryButton}>
+          キャンセル
+        </button>
+        <button type="button" disabled={!canSave} onClick={submit} className={cls.primaryButton}>
+          保存
+        </button>
+      </ModalActions>
+    </Modal>
+  );
+}
+
 export function BarcodeEditModal({
   item,
   onClose,

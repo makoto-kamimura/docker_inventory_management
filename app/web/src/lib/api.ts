@@ -246,6 +246,9 @@ export const api = {
   createCategory: (name: string) =>
     request<Category>("/api/categories", withBody("POST", { name })),
 
+  updateCategory: (id: number, name: string) =>
+    request<Category>(`/api/categories/${id}`, withBody("PUT", { name })),
+
   deleteCategory: (id: number) =>
     request<void>(`/api/categories/${id}`, { method: "DELETE" }),
 
@@ -259,6 +262,12 @@ export const api = {
       withBody("POST", { description }),
     ),
 
+  updateStorageLocation: (id: number, description: string) =>
+    request<StorageLocation>(
+      `/api/storage-locations/${id}`,
+      withBody("PUT", { description }),
+    ),
+
   deleteStorageLocation: (id: number) =>
     request<void>(`/api/storage-locations/${id}`, { method: "DELETE" }),
 
@@ -267,6 +276,9 @@ export const api = {
 
   createItemGroup: (name: string) =>
     request<ItemGroup>("/api/item-groups", withBody("POST", { name })),
+
+  updateItemGroup: (id: number, name: string) =>
+    request<ItemGroup>(`/api/item-groups/${id}`, withBody("PUT", { name })),
 
   deleteItemGroup: (id: number) =>
     request<void>(`/api/item-groups/${id}`, { method: "DELETE" }),

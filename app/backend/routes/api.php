@@ -30,14 +30,17 @@ Route::middleware('auth.token')->group(function () {
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);
+    Route::put('/categories/{category}', [CategoryController::class, 'update']);
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy']);
 
     Route::get('/storage-locations', [StorageLocationController::class, 'index']);
     Route::post('/storage-locations', [StorageLocationController::class, 'store']);
+    Route::put('/storage-locations/{storageLocation}', [StorageLocationController::class, 'update']);
     Route::delete('/storage-locations/{storageLocation}', [StorageLocationController::class, 'destroy']);
 
     Route::get('/item-groups', [ItemGroupController::class, 'index']);
     Route::post('/item-groups', [ItemGroupController::class, 'store']);
+    Route::put('/item-groups/{itemGroup}', [ItemGroupController::class, 'update']);
     Route::delete('/item-groups/{itemGroup}', [ItemGroupController::class, 'destroy']);
 
     // ability: を付けたルートだけ、用途を絞ったトークン (Alexa 用) でも使える (README の D13)

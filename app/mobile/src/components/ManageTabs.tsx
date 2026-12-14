@@ -3,7 +3,18 @@ import { ScrollView, Text, TextInput, View } from "react-native";
 import { api, type Category, type Item, type ItemGroup, type StorageLocation } from "../api";
 import { categoryColor } from "../inventory";
 import { colors, styles } from "../styles";
+import { TextEditModal } from "./modals";
 import { Badge, FooterButton, Hint, ListCard, ScreenIntro, SmallButton, confirmDelete } from "./ui";
+
+/** 編集と削除のボタンを並べる */
+function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <View style={styles.rowActions}>
+      <SmallButton label="編集" onPress={onEdit} />
+      <SmallButton label="削除" danger onPress={onDelete} />
+    </View>
+  );
+}
 
 /** API 呼び出し → 再読み込み。失敗時は errorTitle でアラートを出して false を返す */
 export type Perform = (errorTitle: string, action: () => Promise<unknown>) => Promise<boolean>;
@@ -18,6 +29,7 @@ export function CategoryManager({
   perform: Perform;
 }) {
   const [name, setName] = useState("");
+  const [editTarget, setEditTarget] = useState<Category | null>(null);
 
   const add = async () => {
     if (await perform("カテゴリ追加失敗", () => api.createCategory(name.trim()))) setName("");
@@ -58,12 +70,25 @@ export function CategoryManager({
             <View style={[styles.listRow, styles.groupManageHeader]}>
               <View style={[styles.colorDot, { backgroundColor: categoryColor(c.id) }]} />
               <Text style={styles.listRowText}>{c.name}</Text>
-              <SmallButton label="削除" danger onPress={() => remove(c)} />
+              <RowActions onEdit={() => setEditTarget(c)} onDelete={() => remove(c)} />
             </View>
           )}
         />
       </ScrollView>
       <FooterButton disabled={!name.trim()} onPress={add} />
+      {editTarget && (
+        <TextEditModal
+          title="カテゴリ名の編集"
+          initialValue={editTarget.name}
+          maxLength={255}
+          onClose={() => setEditTarget(null)}
+          onSave={async (value) => {
+            if (await perform("カテゴリの変更失敗", () => api.updateCategory(editTarget.id, value))) {
+              setEditTarget(null);
+            }
+          }}
+        />
+      )}
     </>
   );
 }
@@ -80,6 +105,7 @@ export function GroupManager({
   perform: Perform;
 }) {
   const [name, setName] = useState("");
+  const [editTarget, setEditTarget] = useState<ItemGroup | null>(null);
 
   const add = async () => {
     if (await perform("グループ追加失敗", () => api.createItemGroup(name.trim()))) setName("");
@@ -137,13 +163,26 @@ export function GroupManager({
                     </View>
                   )}
                 </View>
-                <SmallButton label="削除" danger onPress={() => remove(g)} />
+                <RowActions onEdit={() => setEditTarget(g)} onDelete={() => remove(g)} />
               </View>
             );
           }}
         />
       </ScrollView>
       <FooterButton disabled={!name.trim()} onPress={add} />
+      {editTarget && (
+        <TextEditModal
+          title="グループ名の編集"
+          initialValue={editTarget.name}
+          maxLength={255}
+          onClose={() => setEditTarget(null)}
+          onSave={async (value) => {
+            if (await perform("グループの変更失敗", () => api.updateItemGroup(editTarget.id, value))) {
+              setEditTarget(null);
+            }
+          }}
+        />
+      )}
     </>
   );
 }
@@ -158,6 +197,7 @@ export function StorageManager({
   perform: Perform;
 }) {
   const [description, setDescription] = useState("");
+  const [editTarget, setEditTarget] = useState<StorageLocation | null>(null);
 
   const add = async () => {
     if (await perform("保管場所追加失敗", () => api.createStorageLocation(description.trim()))) {
@@ -200,12 +240,26 @@ export function StorageManager({
           renderRow={(sl) => (
             <View style={styles.listRow}>
               <Text style={styles.listRowText}>📍 {sl.description}</Text>
-              <SmallButton label="削除" danger onPress={() => remove(sl)} />
+              <RowActions onEdit={() => setEditTarget(sl)} onDelete={() => remove(sl)} />
             </View>
           )}
         />
       </ScrollView>
       <FooterButton disabled={!description.trim()} onPress={add} />
+      {editTarget && (
+        <TextEditModal
+          title="保管場所の編集"
+          initialValue={editTarget.description}
+          maxLength={2000}
+          multiline
+          onClose={() => setEditTarget(null)}
+          onSave={async (value) => {
+            if (await perform("保管場所の変更失敗", () => api.updateStorageLocation(editTarget.id, value))) {
+              setEditTarget(null);
+            }
+          }}
+        />
+      )}
     </>
   );
 }

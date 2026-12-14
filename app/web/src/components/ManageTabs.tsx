@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, MapPin, Tags, Trash2 } from "lucide-react";
+import { Layers, MapPin, Pencil, Tags, Trash2 } from "lucide-react";
 import { api, type Category, type Item, type ItemGroup, type StorageLocation } from "@/lib/api";
 import { categoryColor } from "@/lib/inventory";
-import { ConfirmDeleteModal } from "./modals";
+import { ConfirmDeleteModal, TextEditModal } from "./modals";
 import { AddForm, Badge, ListCard, cls } from "./ui";
 
 function DeleteButton({ onClick }: { onClick: () => void }) {
@@ -13,6 +13,25 @@ function DeleteButton({ onClick }: { onClick: () => void }) {
       <Trash2 aria-hidden className="h-3.5 w-3.5" />
       削除
     </button>
+  );
+}
+
+function EditButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={cls.outlineButton}>
+      <Pencil aria-hidden className="h-3.5 w-3.5" />
+      編集
+    </button>
+  );
+}
+
+/** 編集と削除のボタンを並べる */
+function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <EditButton onClick={onEdit} />
+      <DeleteButton onClick={onDelete} />
+    </span>
   );
 }
 
@@ -30,6 +49,7 @@ export function CategoryManager({
 }) {
   const [name, setName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+  const [editTarget, setEditTarget] = useState<Category | null>(null);
 
   const add = async () => {
     if (await perform(() => api.createCategory(name.trim()))) setName("");
@@ -66,10 +86,22 @@ export function CategoryManager({
               <span aria-hidden className="h-3 w-3 rounded-full" style={{ backgroundColor: categoryColor(c.id) }} />
               {c.name}
             </span>
-            <DeleteButton onClick={() => setDeleteTarget(c)} />
+            <RowActions onEdit={() => setEditTarget(c)} onDelete={() => setDeleteTarget(c)} />
           </li>
         ))}
       </ListCard>
+
+      {editTarget && (
+        <TextEditModal
+          title="カテゴリ名の編集"
+          initialValue={editTarget.name}
+          maxLength={255}
+          onClose={() => setEditTarget(null)}
+          onSave={async (name) => {
+            if (await perform(() => api.updateCategory(editTarget.id, name))) setEditTarget(null);
+          }}
+        />
+      )}
 
       {deleteTarget && (
         <ConfirmDeleteModal
@@ -99,6 +131,7 @@ export function GroupManager({
 }) {
   const [name, setName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ItemGroup | null>(null);
+  const [editTarget, setEditTarget] = useState<ItemGroup | null>(null);
 
   const add = async () => {
     if (await perform(() => api.createItemGroup(name.trim()))) setName("");
@@ -139,7 +172,7 @@ export function GroupManager({
                   <span className="font-medium">{g.name}</span>
                   <Badge>{members.length} 品目</Badge>
                 </div>
-                <DeleteButton onClick={() => setDeleteTarget(g)} />
+                <RowActions onEdit={() => setEditTarget(g)} onDelete={() => setDeleteTarget(g)} />
               </div>
               {members.length > 0 && (
                 <ul className="mt-2 flex flex-wrap gap-1.5 pl-6">
@@ -157,6 +190,18 @@ export function GroupManager({
           );
         })}
       </ListCard>
+
+      {editTarget && (
+        <TextEditModal
+          title="グループ名の編集"
+          initialValue={editTarget.name}
+          maxLength={255}
+          onClose={() => setEditTarget(null)}
+          onSave={async (name) => {
+            if (await perform(() => api.updateItemGroup(editTarget.id, name))) setEditTarget(null);
+          }}
+        />
+      )}
 
       {deleteTarget && (
         <ConfirmDeleteModal
@@ -184,6 +229,7 @@ export function StorageManager({
 }) {
   const [description, setDescription] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<StorageLocation | null>(null);
+  const [editTarget, setEditTarget] = useState<StorageLocation | null>(null);
 
   const add = async () => {
     if (await perform(() => api.createStorageLocation(description.trim()))) setDescription("");
@@ -218,10 +264,23 @@ export function StorageManager({
           <li key={sl.id} className="flex items-start justify-between gap-3 px-4 py-3">
             <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
             <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{sl.description}</span>
-            <DeleteButton onClick={() => setDeleteTarget(sl)} />
+            <RowActions onEdit={() => setEditTarget(sl)} onDelete={() => setDeleteTarget(sl)} />
           </li>
         ))}
       </ListCard>
+
+      {editTarget && (
+        <TextEditModal
+          title="保管場所の編集"
+          initialValue={editTarget.description}
+          maxLength={2000}
+          multiline
+          onClose={() => setEditTarget(null)}
+          onSave={async (description) => {
+            if (await perform(() => api.updateStorageLocation(editTarget.id, description))) setEditTarget(null);
+          }}
+        />
+      )}
 
       {deleteTarget && (
         <ConfirmDeleteModal

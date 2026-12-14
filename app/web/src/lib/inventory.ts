@@ -38,7 +38,7 @@ export const SCREEN_INTRO: Record<Screen, { title: string; description: string }
   },
   list: {
     title: "在庫一覧",
-    description: "カテゴリや保管場所ごとに在庫を確認できます。見出しを押すと中身が開きます。",
+    description: "補充モードはカテゴリごと、棚卸しモードは保管場所ごとに在庫を並べます。見出しを押すと中身が開きます。",
   },
   item: {
     title: "物品追加",
@@ -46,7 +46,7 @@ export const SCREEN_INTRO: Record<Screen, { title: string; description: string }
   },
   category: {
     title: "カテゴリ",
-    description: "「食品」「日用品」など、物品の大きな分類です。一覧はカテゴリごとに色分けされます。",
+    description: "「食品」「日用品」など、物品の大きな分類です。在庫一覧の補充モードでは、カテゴリごとに色分けして並べます。",
   },
   group: {
     title: "グループ",
@@ -54,7 +54,7 @@ export const SCREEN_INTRO: Record<Screen, { title: string; description: string }
   },
   storage: {
     title: "保管場所",
-    description: "「キッチン上の棚」など、物品を置いている場所です。一覧を保管場所別に表示できます。",
+    description: "「キッチン上の棚」など、物品を置いている場所です。在庫一覧の棚卸しモードで、保管場所ごとに並べて確かめられます。",
   },
   account: {
     title: "アカウント",
@@ -119,6 +119,7 @@ export function isExpired(expiresAt: string, today = startOfToday()): boolean {
 // --- 在庫一覧 ----------------------------------------------------------------
 
 export type ListFilter = "all" | "out_of_stock" | "expires_soon";
+/** 在庫一覧の並べ方。category＝補充モード (カテゴリごと)、storage＝棚卸しモード (保管場所ごと) */
 export type GroupBy = "category" | "storage";
 
 export const LIST_FILTER_OPTIONS: Option<ListFilter>[] = [
@@ -128,8 +129,8 @@ export const LIST_FILTER_OPTIONS: Option<ListFilter>[] = [
 ];
 
 export const GROUP_BY_OPTIONS: Option<GroupBy>[] = [
-  { value: "category", label: "カテゴリ別" },
-  { value: "storage", label: "保管場所別" },
+  { value: "category", label: "補充モード" },
+  { value: "storage", label: "棚卸しモード" },
 ];
 
 export const EMPTY_LIST_MESSAGE: Record<ListFilter, { title: string; description: string }> = {
@@ -164,12 +165,17 @@ export const STOCK_STATUS_LABEL: Record<Exclude<StockStatus, "ok">, string> = {
   soon: "期限間近",
 };
 
+/** 期限 (YYYY-MM-DD) の状態。期限切れ / 30 日以内 / それより先 */
+export function expiryStatus(expiresAt: string, today = startOfToday()): "expired" | "soon" | "ok" {
+  const date = parseLocalDate(expiresAt);
+  if (date < today) return "expired";
+  return date <= expiresSoonLimit(today) ? "soon" : "ok";
+}
+
 export function stockStatus(item: Item, today = startOfToday()): StockStatus {
   if (item.stock <= 0) return "out";
   if (item.nearest_expires_at == null) return "ok";
-  const expiresAt = parseLocalDate(item.nearest_expires_at);
-  if (expiresAt < today) return "expired";
-  return expiresAt <= expiresSoonLimit(today) ? "soon" : "ok";
+  return expiryStatus(item.nearest_expires_at, today);
 }
 
 /**
@@ -199,12 +205,33 @@ export function filterItems(
   return items;
 }
 
-/** color はカテゴリ別のときのカテゴリ色 (保管場所別・未設定は null) */
+/** color は補充モード (カテゴリごと) のときのカテゴリ色 (棚卸しモード・未設定は null) */
 export type ItemSection = { key: string; title: string; color: string | null; items: Item[] };
 
 /**
- * 一覧をカテゴリ別 / 保管場所別のセクションに分ける。
+ * セクションの中の並び。棚卸しモードはカテゴリ → グループ、補充モードはグループの順にし、
+ * 同じグループの中は API の順 (品目名順) のままにする。グループのない品目はグループのあとに置く。
+ */
+function sortSectionItems(items: Item[], groupBy: GroupBy, categories: Category[]): Item[] {
+  const categoryRank = new Map(categories.map((c, i) => [c.id, i]));
+  const rankOfCategory = (it: Item) => categoryRank.get(it.category_id) ?? categories.length;
+  const compareGroup = (a: Item, b: Item) => {
+    if (a.group_id === b.group_id) return 0;
+    if (a.group_id == null) return 1;
+    if (b.group_id == null) return -1;
+    const byName = (a.group?.name ?? "").localeCompare(b.group?.name ?? "", "ja");
+    return byName !== 0 ? byName : a.group_id - b.group_id;
+  };
+  return [...items].sort(
+    (a, b) =>
+      (groupBy === "storage" ? rankOfCategory(a) - rankOfCategory(b) : 0) || compareGroup(a, b),
+  );
+}
+
+/**
+ * 一覧を、補充モードならカテゴリ、棚卸しモードなら保管場所のセクションに分ける。
  * フィルタ中は該当品目のないセクションを省き、未設定の品目は末尾にまとめる。
+ * セクションの中は sortSectionItems の順に並べる。
  */
 export function buildSections(
   items: Item[],
@@ -234,7 +261,7 @@ export function buildSections(
       key: `${groupBy}-${g.id}`,
       title: g.title,
       color: groupBy === "category" ? categoryColor(g.id) : null,
-      items: buckets.get(g.id) ?? [],
+      items: sortSectionItems(buckets.get(g.id) ?? [], groupBy, categories),
     }))
     .filter((s) => filter === "all" || s.items.length > 0);
   if (orphan.length > 0) {
@@ -242,7 +269,7 @@ export function buildSections(
       key: `${groupBy}-none`,
       title: groupBy === "category" ? "(カテゴリ未設定)" : "(保管場所未設定)",
       color: null,
-      items: orphan,
+      items: sortSectionItems(orphan, groupBy, categories),
     });
   }
   return sections;

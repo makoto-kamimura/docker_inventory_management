@@ -56,6 +56,51 @@ export function NameEditModal({
   );
 }
 
+/** カテゴリ・グループ・保管場所の名前の編集。multiline は保管場所 (複数行で書ける) 用 */
+export function TextEditModal({
+  title,
+  initialValue,
+  maxLength,
+  multiline = false,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  initialValue: string;
+  maxLength: number;
+  multiline?: boolean;
+  onClose: () => void;
+  onSave: (value: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(initialValue);
+  const [saving, run] = useBusy();
+  const trimmed = value.trim();
+  const canSave = !saving && trimmed !== "" && trimmed !== initialValue;
+
+  const submit = () => {
+    if (canSave) void run(() => onSave(trimmed));
+  };
+
+  return (
+    <Overlay title={title} onClose={onClose}>
+      <TextInput
+        style={[styles.input, multiline && styles.inputMultiline]}
+        value={value}
+        onChangeText={setValue}
+        maxLength={maxLength}
+        autoFocus
+        multiline={multiline}
+        returnKeyType={multiline ? "default" : "done"}
+        onSubmitEditing={multiline ? undefined : submit}
+      />
+      <View style={styles.actions}>
+        <SmallButton label="キャンセル" onPress={onClose} disabled={saving} />
+        <PrimaryButton label="保存" onPress={submit} disabled={!canSave} />
+      </View>
+    </Overlay>
+  );
+}
+
 export function BarcodeEditModal({
   item,
   onClose,

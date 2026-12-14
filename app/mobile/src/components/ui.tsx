@@ -1,4 +1,15 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
+import {
+  ChartLine,
+  Layers,
+  MapPin,
+  Package,
+  PackagePlus,
+  ScanLine,
+  Tags,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -20,7 +31,7 @@ import {
   type Option,
   type Screen,
 } from "../inventory";
-import { styles } from "../styles";
+import { colors, styles } from "../styles";
 
 /** 非同期処理中フラグ付きで処理を実行する (保存ボタンの二重押し防止) */
 export function useBusy() {
@@ -128,26 +139,26 @@ export function LogoMark({ large = false }: { large?: boolean }) {
   );
 }
 
-/** タブと画面見出しのアイコン */
-export const SCREEN_ICON: Record<Screen, string> = {
-  scan: "📷",
-  list: "📦",
-  item: "➕",
-  category: "🏷️",
-  group: "🗂️",
-  storage: "📍",
-  analytics: "📊",
-  account: "👤",
+/** タブと画面見出しのアイコン (Web と同じ Lucide のアイコン) */
+export const SCREEN_ICON: Record<Screen, LucideIcon> = {
+  scan: ScanLine,
+  list: Package,
+  item: PackagePlus,
+  category: Tags,
+  group: Layers,
+  storage: MapPin,
+  analytics: ChartLine,
+  account: UserRound,
 };
 
 /** 画面の見出しと説明文 */
 export function ScreenIntro({ screen }: { screen: Screen }) {
-  const icon = SCREEN_ICON[screen];
+  const Icon = SCREEN_ICON[screen];
   const { title, description } = SCREEN_INTRO[screen];
   return (
     <View style={styles.intro}>
       <View style={styles.introIcon}>
-        <Text style={styles.introIconText}>{icon}</Text>
+        <Icon size={20} color={colors.primary} />
       </View>
       <View style={styles.introBody}>
         <Text style={styles.introTitle}>{title}</Text>
@@ -217,12 +228,12 @@ export function FieldLabel({ label, required = false }: { label: string; require
 
 export function TabButton({
   label,
-  icon,
+  icon: Icon,
   active,
   onPress,
 }: {
   label: string;
-  icon: string;
+  icon: LucideIcon;
   active: boolean;
   onPress: () => void;
 }) {
@@ -237,7 +248,7 @@ export function TabButton({
         pressed && styles.tabButtonPressed,
       ]}
     >
-      <Text style={[styles.tabButtonIcon, active && styles.tabButtonIconActive]}>{icon}</Text>
+      <Icon size={20} color={active ? colors.primary : colors.subtle} strokeWidth={active ? 2.25 : 2} />
       <Text style={[styles.tabButtonText, active && styles.tabButtonTextActive]}>{label}</Text>
     </Pressable>
   );

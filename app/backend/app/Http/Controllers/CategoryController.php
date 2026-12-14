@@ -25,6 +25,23 @@ class CategoryController extends Controller
         return Category::create($data);
     }
 
+    /** 名前の変更 (テナント内で重複しないこと。自分自身の今の名前は除く) */
+    public function update(Request $request, Category $category)
+    {
+        $data = $request->validate([
+            'name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('categories', 'name')
+                    ->where('tenant_id', auth()->user()->tenant_id)
+                    ->ignore($category->id),
+            ],
+        ]);
+
+        $category->update($data);
+
+        return $category;
+    }
+
     public function destroy(Category $category)
     {
         if ($category->items()->exists()) {

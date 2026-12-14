@@ -27,6 +27,23 @@ class ItemGroupController extends Controller
         return ItemGroup::create($data);
     }
 
+    /** 名前の変更 (テナント内で重複しないこと。自分自身の今の名前は除く) */
+    public function update(Request $request, ItemGroup $itemGroup)
+    {
+        $data = $request->validate([
+            'name' => [
+                'required', 'string', 'max:255',
+                Rule::unique('item_groups', 'name')
+                    ->where('tenant_id', auth()->user()->tenant_id)
+                    ->ignore($itemGroup->id),
+            ],
+        ]);
+
+        $itemGroup->update($data);
+
+        return $itemGroup->loadCount('items');
+    }
+
     public function destroy(ItemGroup $itemGroup)
     {
         // group_id は nullOnDelete で自動 null 化されるため物品は残る

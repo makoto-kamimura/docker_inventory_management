@@ -65,7 +65,7 @@ Web とモバイルは同じ機能を持つ（画面構成のみ各プラット�
 | 在庫切れからの補充 | 在庫 0 からの +1 時に単価と期限を記録（任意） |
 | バーコードスキャン | 起動直後のスキャン画面から読み取る。登録済みなら入庫（+1）/ 払い出し（−1）を選び、未登録なら物品追加へ（バーコードを引き継ぐ）。Web はキーボード入力 / USB バーコードリーダー、モバイルはカメラで読み取る |
 | 物品追加 | 初期在庫・単価・期限・グループ・保管場所を指定して登録 |
-| マスタ管理 | カテゴリ / グループ / 保管場所の追加・削除 |
+| マスタ管理 | カテゴリ / グループ / 保管場所の追加・名前の変更・削除 |
 | 分析 | 在庫数・補充金額の推移（日毎 / 月毎、総合計 / カテゴリ別） |
 | Alexa で払い出し | 「アレクサ、ストクルでマウスを2個払い出して」のように、声で払い出す。在庫の確認と、直前の払い出しの取り消しもできる |
 | テナント分離 | データはテナント単位で分離され、ユーザーは自分のテナントの品目だけを扱う |
@@ -146,7 +146,7 @@ flowchart LR
 | スキャン | ログイン後の初期画面。スキャンボタンからバーコードを入力し、登録済みなら入庫 / 払い出しを選ぶ |
 | 在庫一覧 | フィルタ・表示切り替え（セクションは初期状態で折りたたみ）・`＋` / `−`・品目の編集（名前・バーコード・カテゴリ・グループ・保管場所・削除）・履歴モーダル |
 | 物品追加 | 4.2 の入力項目 |
-| マスタ管理 | カテゴリ / グループ / 保管場所のタブ。追加と削除 |
+| マスタ管理 | カテゴリ / グループ / 保管場所のタブ。追加、名前の変更（各行の「編集」）、削除 |
 | 分析 | 在庫数 / 金額の切り替え、日毎 / 月毎、総合計 / カテゴリ別 |
 
 ### 5.2 モバイル（Expo）
@@ -155,7 +155,7 @@ flowchart LR
 
 <!-- TODO: 在庫一覧・分析タブのスクリーンショットを追加 -->
 
-Web と同じ画面構成に、プルリフレッシュとカメラによるバーコードスキャンを加える。ログイン状態は `expo-secure-store` に保存し、アプリを再起動しても保持する。
+Web と同じ画面構成（タブと画面見出しのアイコンも Web と同じ）に、プルリフレッシュとカメラによるバーコードスキャンを加える。ログイン状態は `expo-secure-store` に保存し、アプリを再起動しても保持する。
 
 ### 5.3 Alexa スキル
 
@@ -175,7 +175,7 @@ Web と同じ画面構成に、プルリフレッシュとカメラによるバ�
 | F-06 | 品目の編集 | 名前・バーコード・カテゴリ・グループ・保管場所の変更、品目の削除 | Web / モバイル |
 | F-07 | 履歴 | 新しい順に、日時・増減数・更新者・金額・期限を表示。Alexa からの増減は、更新者の横に「（Alexa）」と出す | Web / モバイル |
 | F-08 | 絞り込み・表示切り替え | すべて / 在庫切れ / 期限 1ヶ月以内、カテゴリ別 / 保管場所別 | Web / モバイル |
-| F-09 | マスタ管理 | カテゴリ / グループ / 保管場所の一覧・追加・削除（[11.3節](#113-マスタの削除ルール)） | Web / モバイル |
+| F-09 | マスタ管理 | カテゴリ / グループ / 保管場所の一覧・追加・名前の変更・削除（[11.3節](#113-マスタの削除ルール)）。名前を変えても、品目とのひも付けは変わらない | Web / モバイル |
 | F-10 | 分析 | 在庫数 / 補充金額 × 日毎 / 月毎 × 総合計 / カテゴリ別の時系列 | Web / モバイル |
 | F-11 | 認証 | ログインでトークンを発行し、以降の API に付与。ログアウトで失効 | Web / モバイル |
 | F-12 | テナント分離 | すべてのデータを所属テナントで絞り込む | API |
@@ -268,7 +268,7 @@ Alexa   : 「ストクルを閉じます。」
 | API（開発） | PHP 8.4 / Laravel 12 / Eloquent / FrankenPHP（`php-server`） | ソースを bind mount し即時反映（ワーカーではない通常のモードなので、リクエストごとに読み直す） |
 | API（本番） | PHP 8.4 FPM（`php:8.4-fpm-alpine`）+ Composer `--no-dev` | `migrate --force` と `config:cache` を entrypoint で実行 |
 | Web | Next.js 16（App Router）/ React 19 / Tailwind v4 / TypeScript | Docker（node:22-alpine）で起動。破壊的変更を含むため `app/web/AGENTS.md` に従う |
-| モバイル | Expo 58 / React Native 0.88 / TypeScript / expo-camera | ホスト側で起動。`app/mobile/AGENTS.md` に従う |
+| モバイル | Expo 58 / React Native 0.88 / TypeScript / expo-camera / lucide-react-native（`react-native-svg`） | ホスト側で起動。`app/mobile/AGENTS.md` に従う。アイコンは Web（`lucide-react`）と同じ Lucide |
 | Alexa | Node.js 22 / `ask-sdk-core` / `axios`（方式 B は `ask-sdk-express-adapter` / `express` を使う） | テストは `node --test`（`app/alexa/skill/test/`） |
 | DB | MySQL 8.4（LTS） | 開発は phpMyAdmin 同梱 |
 | リバースプロキシ（本番） | Caddy 2 | Let's Encrypt による自動 TLS |
@@ -535,10 +535,13 @@ Web / モバイルのスキャン画面はこの API を使わない。入庫か
 | GET | `/api/me` | 現在のユーザー（テナント名を含む） | 200 / 401 |
 | POST | `/api/logout` | 現在のトークンを失効 | 204 / 401 |
 | GET / POST | `/api/categories` | カテゴリの一覧 / 作成（`name` 必須、テナント内 unique） | 200・201 / 422 |
+| PUT | `/api/categories/{category}` | カテゴリの名前の変更（`name` 必須、テナント内 unique。今の名前のままは可） | 200 / 404 / 422 |
 | DELETE | `/api/categories/{category}` | カテゴリの削除（品目があれば拒否） | 204 / 422 |
 | GET / POST | `/api/item-groups` | グループの一覧 / 作成（`name` 必須、テナント内 unique） | 200・201 / 422 |
+| PUT | `/api/item-groups/{itemGroup}` | グループの名前の変更（`name` 必須、テナント内 unique。今の名前のままは可。`items_count` 付き） | 200 / 404 / 422 |
 | DELETE | `/api/item-groups/{itemGroup}` | グループの削除 | 204 |
 | GET / POST | `/api/storage-locations` | 保管場所の一覧 / 作成（`description` 必須） | 200・201 / 422 |
+| PUT | `/api/storage-locations/{storageLocation}` | 保管場所の説明（画面では名前）の変更（`description` 必須） | 200 / 404 / 422 |
 | DELETE | `/api/storage-locations/{storageLocation}` | 保管場所の削除 | 204 |
 | GET | `/api/items` | 品目一覧（category・group・storageLocation 同梱、名前順、`avg_amount`・`nearest_expires_at` 付き）。Alexa 用トークンで使える（`items:read`） | 200 |
 | POST | `/api/items` | 品目作成（`name` / `category_id` / `stock` 必須、`barcode` / `group_id` / `storage_location_id` / `amount` / `expires_at` 任意） | 201 / 422 |
@@ -656,6 +659,7 @@ Web / モバイルのスキャン画面はこの API を使わない。入庫か
 | D13 | Alexa は、ログインで発行するトークンではなく、Alexa 用のトークン（`php artisan inventory:alexa-token`）を使う。できる操作をトークンの `abilities` に持たせ（品目の参照・払い出し・取り消しのための増加）、ルートに `ability:` の指定がない API には既定で通さない。期限を付け（既定 365 日）、発行のたびに前のものを無効にする。履歴には `source = alexa` を残し、画面で「（Alexa）」と示す |
 | D14 | Alexa での払い出しは、間違った品目や個数で減らさないことを優先する。完全一致でない品名と 10 個以上の払い出しは「はい / いいえ」で確かめ、候補が複数あれば聞き直す。取り消しは、開いているあいだの直前の 1 回だけを、在庫を戻す履歴を足して行う（履歴は消さない） |
 | D15 | DB は MySQL 8.4（LTS）を使う。8.0 はサポートが終わったため。8.0 で作ったデータのボリュームは、8.4 で起動するとそのまま移行される（8.0 へは戻せないので、先にバックアップを取る）。8.0 のときに作ったユーザーは `mysql_native_password` なので、`--mysql-native-password=ON` でこのプラグインを有効にしておく。8.4 で新しく作るユーザーは `caching_sha2_password` になり、PHP（mysqlnd）と phpMyAdmin はどちらでも接続できる |
+| D16 | モバイルのアイコンは、Web と同じ Lucide（`lucide-react-native`）を使う。絵文字は端末ごとに見た目が違い、Web とそろわないため |
 
 ## 17. 未決事項
 

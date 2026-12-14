@@ -100,7 +100,7 @@ class TenantIsolationTest extends TestCase
         $this->assertSame(1, $item->histories()->withoutGlobalScopes()->count());
     }
 
-    public function test_other_tenants_category_location_and_group_cannot_be_deleted(): void
+    public function test_other_tenants_category_location_and_group_cannot_be_changed(): void
     {
         // 分類は品目があると 422 で断るので、品目のない分類も用意する
         $emptyCategory = Category::create(['name' => '空', 'tenant_id' => $this->victimItem()->tenant_id]);
@@ -109,6 +109,9 @@ class TenantIsolationTest extends TestCase
         $this->withToken($this->attackerToken)->deleteJson("/api/categories/{$emptyCategory->id}")->assertNotFound();
         $this->withToken($this->attackerToken)->deleteJson("/api/storage-locations/{$this->victim['location']}")->assertNotFound();
         $this->withToken($this->attackerToken)->deleteJson("/api/item-groups/{$this->victim['group']}")->assertNotFound();
+        $this->withToken($this->attackerToken)->putJson("/api/categories/{$this->victim['category']}", ['name' => '書き換え'])->assertNotFound();
+        $this->withToken($this->attackerToken)->putJson("/api/storage-locations/{$this->victim['location']}", ['description' => '書き換え'])->assertNotFound();
+        $this->withToken($this->attackerToken)->putJson("/api/item-groups/{$this->victim['group']}", ['name' => '書き換え'])->assertNotFound();
 
         $this->assertTrue(Category::withoutGlobalScopes()->whereKey($emptyCategory->id)->exists());
         $this->assertTrue(Category::withoutGlobalScopes()->whereKey($this->victim['category'])->exists());

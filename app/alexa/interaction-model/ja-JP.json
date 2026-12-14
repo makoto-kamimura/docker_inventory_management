@@ -17,21 +17,21 @@
           ],
           "samples": [
             "{ItemName}",
-            "{ItemName}を払い出して",
-            "{ItemName}を{Quantity}個払い出して",
-            "{ItemName}を使った",
-            "{ItemName}を{Quantity}個使った",
-            "{ItemName}を使います",
-            "{ItemName}を{Quantity}個使います",
-            "{ItemName}を取り出した",
-            "{ItemName}を{Quantity}個取り出した",
-            "{ItemName}を減らして",
-            "{ItemName}を{Quantity}個減らして",
-            "{ItemName}を持っていきます",
-            "{ItemName}を{Quantity}個持っていきます",
-            "{ItemName}を{Quantity}個",
-            "{ItemName}{Quantity}個",
-            "{ItemName}の払い出し"
+            "{ItemName} を払い出して",
+            "{ItemName} を {Quantity} 個払い出して",
+            "{ItemName} を使った",
+            "{ItemName} を {Quantity} 個使った",
+            "{ItemName} を使います",
+            "{ItemName} を {Quantity} 個使います",
+            "{ItemName} を取り出した",
+            "{ItemName} を {Quantity} 個取り出した",
+            "{ItemName} を減らして",
+            "{ItemName} を {Quantity} 個減らして",
+            "{ItemName} を持っていきます",
+            "{ItemName} を {Quantity} 個持っていきます",
+            "{ItemName} を {Quantity} 個",
+            "{ItemName} {Quantity} 個",
+            "{ItemName} の払い出し"
           ]
         },
         {
@@ -43,17 +43,17 @@
             }
           ],
           "samples": [
-            "{ItemName}の在庫",
-            "{ItemName}の在庫は",
-            "{ItemName}の在庫を教えて",
-            "{ItemName}の在庫はいくつ",
-            "{ItemName}の在庫は何個",
-            "{ItemName}は何個ある",
-            "{ItemName}はいくつある",
-            "{ItemName}は何個残ってる",
-            "{ItemName}の残り",
-            "{ItemName}の残りは何個",
-            "{ItemName}はあと何個"
+            "{ItemName} の在庫",
+            "{ItemName} の在庫は",
+            "{ItemName} の在庫を教えて",
+            "{ItemName} の在庫はいくつ",
+            "{ItemName} の在庫は何個",
+            "{ItemName} は何個ある",
+            "{ItemName} はいくつある",
+            "{ItemName} は何個残ってる",
+            "{ItemName} の残り",
+            "{ItemName} の残りは何個",
+            "{ItemName} はあと何個"
           ]
         },
         {

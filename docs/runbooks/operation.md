@@ -393,7 +393,7 @@ OS 設定からのみ変更可能 (アプリ内では再度ダイアログを出
 
 `npx expo start` (Metro) が必要なのは**開発フロー (Expo Go)** のため。JS をアプリ本体に焼き込んだ**スタンドアロンアプリ**を作れば、Metro 無しで起動できる。ビルドは Expo のクラウド (EAS Build) で実行する。
 
-> 設定ファイルは追加済み: [app/mobile/eas.json](../../app/mobile/eas.json)(ビルドプロファイル)/ [app/mobile/app.json](../../app/mobile/app.json)(`ios.bundleIdentifier` / `android.package`)。
+> 設定ファイルは追加済み: [app/mobile/eas.json](../../app/mobile/eas.json)(ビルドプロファイル)/ [app/mobile/app.json](../../app/mobile/app.json)(`ios.bundleIdentifier` / `android.package` の仮の値)/ [app/mobile/app.config.ts](../../app/mobile/app.config.ts)(環境変数 `APP_BUNDLE_ID` で上書き)。
 
 #### 前提
 
@@ -401,7 +401,7 @@ OS 設定からのみ変更可能 (アプリ内では再度ダイアログを出
 | --- | --- |
 | Expo アカウント | https://expo.dev で無料作成 |
 | eas-cli | `npm i -g eas-cli`(または各コマンドを `npx eas-cli ...` で実行) |
-| **bundle id / package** | [app.json](../../app/mobile/app.json) は仮で `com.example.inventory`。**自社のリバースドメインに必ず変更**(例 `jp.co.yourcompany.inventory`)。ストア提出後は変更不可 |
+| **bundle id / package** | [app.json](../../app/mobile/app.json) は仮で `com.example.inventory` (他チームが登録済みで署名に使えない)。**環境変数 `APP_BUNDLE_ID` に自分のリバースドメインを設定する**(例 `jp.co.yourcompany.inventory`)。ローカルビルドは `app/mobile/.env`、EAS Build は [eas.json](../../app/mobile/eas.json) の `env` か EAS の環境変数で渡す (`.env` は git 管理外なので EAS には送られない)。ストア提出後は変更不可 |
 | **API の URL** | EAS Build はクラウド実行なので `localhost` は不可。[eas.json](../../app/mobile/eas.json) の各プロファイル `env.EXPO_PUBLIC_API_BASE_URL` を**到達可能な URL に編集**(プレビューは PC の LAN IP、本番は公開ドメイン)。`EXPO_PUBLIC_*` はビルド時に焼き込まれる |
 
 #### 初回セットアップ
@@ -1033,6 +1033,7 @@ docker compose logs alexa-server   # 起動確認
 | `app/backend/database/migrations/`     | スキーマ定義                           |
 | `app/backend/database/seeders/`        | 初期データ投入 (Item / ユーザー系)     |
 | `app/mobile/app.json`                  | Expo 設定 (bundle id / package / camera 権限) |
+| `app/mobile/app.config.ts`             | `APP_BUNDLE_ID` で bundle id / package を上書き |
 | `app/mobile/eas.json`                  | EAS Build プロファイル (preview / production) |
 | `app/alexa/interaction-model/ja-JP.json` | Alexa インタラクションモデル (インテント・スロット定義) |
 | `app/alexa/skill/lib/skill.js`         | Alexa のハンドラー本体 (Lambda と自サーバーで共通) |

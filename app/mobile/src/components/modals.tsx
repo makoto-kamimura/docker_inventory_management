@@ -2,7 +2,7 @@ import { MapPin } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { api, type Item, type ItemHistory } from "../api";
-import { errorMessage, formatChange, formatYen, isValidAmount, parseAmount } from "../inventory";
+import { errorMessage, formatChange, formatYen, historySourceLabel, isValidAmount, parseAmount } from "../inventory";
 import type { OrganizeSuggestion } from "../organize";
 import { colors, styles } from "../styles";
 import {
@@ -285,7 +285,7 @@ export function HistoryModal({ item, onClose }: { item: Item; onClose: () => voi
                 <Text style={styles.muted}>{new Date(h.changed_at).toLocaleString("ja-JP")}</Text>
                 <Text style={styles.historyUser}>
                   {h.user?.name ?? "不明"}
-                  {h.source === "alexa" && "（Alexa）"}
+                  {historySourceLabel(h.source)}
                 </Text>
               </View>
             </View>

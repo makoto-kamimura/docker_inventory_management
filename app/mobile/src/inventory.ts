@@ -10,6 +10,8 @@ import type {
   Category,
   CreateItemInput,
   Item,
+  McpAccess,
+  McpPermission,
   StorageLocation,
 } from "./api";
 
@@ -58,7 +60,7 @@ export const SCREEN_INTRO: Record<Screen, { title: string; description: string }
   },
   account: {
     title: "アカウント",
-    description: "ログイン中の利用者と、共通のアカウント（SSO）でのログインの設定です。",
+    description: "ログイン中の利用者と、共通のアカウント（SSO）でのログイン・AI との連携の設定です。",
   },
   analytics: {
     title: "分析",
@@ -466,4 +468,59 @@ export function chartScale(series: AnalyticsSeries[], tickCount = 5): ChartScale
     new Set(Array.from({ length: tickCount + 1 }, (_, i) => Math.round(min + step * i) || 0)),
   );
   return { min, max, ticks };
+}
+
+// --- AI との連携 (MCP。README の 6.1 節・11.9 節) ----------------------------------------
+
+export const MCP_DESCRIPTION =
+  "AI アシスタント（Claude など）から、あなたの権限で ストクル を使えるようにします。AI の提供元に、ツールの結果（品目の名前・在庫・期限・履歴）が送られます。";
+
+export const MCP_ACCESS_OPTIONS: Option<McpAccess>[] = [
+  { value: "off", label: "オフ" },
+  { value: "read", label: "読むだけ" },
+  { value: "read_write", label: "読み書き" },
+];
+
+export const MCP_ACCESS_HINT: Record<McpAccess, string> = {
+  off: "AI からは何もできません。",
+  read: "品目や在庫・履歴を尋ねられます。在庫の増減や品目の追加はできません。",
+  read_write: "尋ねるほか、話しかけて払い出し・補充・品目の追加ができます。削除はできません。",
+};
+
+export const MCP_PERMISSION_OPTIONS: Option<McpPermission>[] = [
+  { value: "read", label: "読むだけ" },
+  { value: "read_write", label: "読み書き" },
+];
+
+export const MCP_PERMISSION_LABEL: Record<McpPermission, string> = { read: "読むだけ", read_write: "読み書き" };
+
+export const MCP_EXPIRES_OPTIONS: Option<number>[] = [
+  { value: 30, label: "30 日" },
+  { value: 90, label: "90 日" },
+  { value: 365, label: "365 日" },
+];
+
+/** トークンの名前に使える長さ */
+export const MCP_TOKEN_NAME_MAX = 50;
+
+/** 作ったトークンで MCP クライアントにつなぐ例 */
+export function mcpConnectExamples(endpoint: string, serverName: string, token: string): { label: string; text: string }[] {
+  return [
+    {
+      label: "Claude Code",
+      text: `claude mcp add --transport http ${serverName} ${endpoint} --header "Authorization: Bearer ${token}"`,
+    },
+    {
+      label: "claude.ai のカスタムコネクタ",
+      text: `URL: ${endpoint}\nリクエストヘッダー: Authorization: Bearer ${token}`,
+    },
+    { label: "n8n（MCP Client Tool）", text: `Endpoint: ${endpoint}\n認証: Bearer（${token}）` },
+  ];
+}
+
+/** 履歴の更新者の横に付ける、操作の経路の印 */
+export function historySourceLabel(source: string | null | undefined): string {
+  if (source === "alexa") return "（Alexa）";
+  if (source === "mcp") return "（AI）";
+  return "";
 }

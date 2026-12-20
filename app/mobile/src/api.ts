@@ -75,7 +75,7 @@ export type ItemHistory = {
   created_at?: string;
   updated_at?: string;
   user?: { id: number; name: string } | null;
-  /** 操作の経路。Alexa からの増減なら "alexa"、Web / モバイルは null */
+  /** 操作の経路。Alexa からの増減なら "alexa"、AI (MCP) からなら "mcp"、Web / モバイルは null */
   source?: string | null;
 };
 
@@ -114,6 +114,44 @@ export type SsoIdentities = {
   sso_only: boolean;
   login_method: "pwd" | "sso";
 };
+
+// --- AI との連携 (MCP。README の 6.1 節・11.9 節) ---
+export type McpAccess = "off" | "read" | "read_write";
+export type McpPermission = "read" | "read_write";
+
+export type McpToken = {
+  id: number;
+  name: string;
+  permission: McpPermission;
+  created_at: string;
+  last_used_at: string | null;
+  expires_at: string;
+  expired: boolean;
+};
+
+export type McpCall = {
+  id: number;
+  created_at: string;
+  tool: string;
+  title: string;
+  ok: boolean;
+  error_code: string | null;
+};
+
+export type McpSettings =
+  | { enabled: false }
+  | {
+      enabled: true;
+      /** デモ用のアカウントでは false */
+      available: boolean;
+      access: McpAccess;
+      endpoint: string;
+      server_name: string;
+      /** 認証サーバーのアカウントでの接続 (OAuth) を受け付けるか */
+      oauth: boolean;
+      tokens: McpToken[];
+      calls: McpCall[];
+    };
 
 // --- 認証トークンの保持 (SecureStore。起動時に restoreToken で読み込む) ------
 
@@ -229,6 +267,17 @@ export const api = {
   ssoIntent: () => request<{ intent: string }>("/api/me/identities/sso/intent", withBody("POST", {})),
   ssoUnlink: () => request<{ unlinked: boolean }>("/api/me/identities/sso", { method: "DELETE" }),
   ssoSetOnly: (enabled: boolean) => request<{ sso_only: boolean }>("/api/me/sso-only", withBody("PUT", { enabled })),
+
+  // --- AI との連携 (MCP) ---
+  mcpSettings: () => request<McpSettings>("/api/me/mcp"),
+  mcpSetAccess: (access: McpAccess) => request<{ access: McpAccess }>("/api/me/mcp-access", withBody("PUT", { access })),
+  // 平文のトークンは、この応答で 1 回だけ返る
+  mcpCreateToken: (name: string, permission: McpPermission, expiresInDays: number) =>
+    request<McpToken & { token: string }>(
+      "/api/me/mcp-tokens",
+      withBody("POST", { name, permission, expires_in_days: expiresInDays }),
+    ),
+  mcpRevokeToken: (id: number) => request<{ revoked: boolean }>(`/api/me/mcp-tokens/${id}`, { method: "DELETE" }),
 
   logout: async (): Promise<void> => {
     try {

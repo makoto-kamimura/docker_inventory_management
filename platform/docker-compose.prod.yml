@@ -40,6 +40,12 @@ services:
       QUEUE_CONNECTION: database
       # CORS: 同一オリジン (相対 URL) ならクライアントは飛ばさないが、別オリジン構成時用
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # MCP サーバー (README の 6.1 節・11.9 節)。既定は無効
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-}
+      MCP_OAUTH_ISSUER: ${MCP_OAUTH_ISSUER:-}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
     volumes:
       # storage (アップロードや log) は永続化したい
       - laravel_storage:/var/www/storage

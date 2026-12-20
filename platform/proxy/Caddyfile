@@ -28,7 +28,8 @@
 
     # /api/* と Laravel 標準の /up はバックエンドの PHP-FPM (FastCGI) へ。
     # /favicon.ico /robots.txt は Laravel の public/ から配信。
-    @backend path /api/* /up /favicon.ico /robots.txt
+    # /.well-known/oauth-protected-resource* は MCP の保護されたリソースのメタデータ (README の 11.9 節)
+    @backend path /api/* /up /favicon.ico /robots.txt /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
     handle @backend {
         root * /var/www/public
         php_fastcgi app:9000

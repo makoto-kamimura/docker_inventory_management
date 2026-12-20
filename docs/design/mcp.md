@@ -4,8 +4,8 @@
 
 | 項目 | 内容 |
 |---|---|
-| 位置づけ | MCP サーバーの**実装仕様書**。この文書だけで実装できる粒度で書く。実装したら、エンドポイント・データモデル・決定事項の要点を README に移す（仕様の正は README） |
-| 状態 | 未着手（2026-11-28 作成） |
+| 位置づけ | MCP サーバーの**実装前の仕様書**（設計の記録）。実装に合わせて要点を README の 6.1 節・11.9 節・12〜13 章・D23〜D27 に移した。**仕様の正は README**で、この文書は更新しない |
+| 状態 | 実装済み（2026-12-20）。実装で変えた点：`Accept` は `*/*` も受ける、`Content-Type` が JSON でなければ 415、`MCP_ALLOWED_ORIGINS` はカンマ区切り、AI 連携トークンの取り消しは行の削除、`server/discover` の項目は公式の schema の `DiscoverResult`（`supportedVersions`・`capabilities`・`instructions`・`ttlMs`・`cacheScope`。サーバーの情報は `_meta`）、未決事項 M1〜M3 は README の Q6〜Q8、業務上のエラーは `structuredContent` を付けず `content` の文字を「[code] 理由」にした（README の D28） |
 | 準拠する仕様 | MCP 2026-07-28（現行）。2025-11-25 のクライアントとも話せるようにする（[4.2節](#42-版の扱い)） |
 | エンドポイント | `POST /api/mcp`（API と同じオリジン） |
 | 対象にする MCP の機能 | **ツール（tools）だけ**。resources・prompts・サーバーからの要求（sampling・elicitation）・購読は作らない |

@@ -6,6 +6,7 @@ import {
   errorMessage,
   formatChange,
   formatYen,
+  historySourceLabel,
   isValidAmount,
   parseAmount,
 } from "@/lib/inventory";
@@ -372,7 +373,7 @@ export function HistoryModal({ item, onClose }: { item: Item; onClose: () => voi
                 <span className="text-zinc-500">{new Date(h.changed_at).toLocaleString("ja-JP")}</span>
                 <span className="text-xs text-zinc-400">
                   {h.user?.name ?? "不明"}
-                  {h.source === "alexa" && "（Alexa）"}
+                  {historySourceLabel(h.source)}
                 </span>
               </span>
             </li>

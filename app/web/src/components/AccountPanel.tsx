@@ -5,6 +5,7 @@ import { KeyRound, TriangleAlert } from "lucide-react";
 import { api, type SsoIdentities, type User } from "@/lib/api";
 import { errorMessage } from "@/lib/inventory";
 import { startSso } from "@/lib/sso";
+import { McpSection } from "./McpSection";
 import { cls } from "./ui";
 
 function formatDate(iso: string | null): string {
@@ -145,6 +146,7 @@ export function AccountPanel({ user, linked, initialError }: { user: User; linke
         </section>
       )}
       {ids && !ids.sso_enabled && <p className="text-sm text-zinc-500">この環境では共通のアカウントでのログイン（SSO）は使えません。</p>}
+      <McpSection />
     </div>
   );
 }

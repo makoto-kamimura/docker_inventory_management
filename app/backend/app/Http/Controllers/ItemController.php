@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Services\Inventory\ItemStock;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -40,45 +41,21 @@ class ItemController extends Controller
             'expires_at' => 'nullable|date',
         ]);
 
-        $item = Item::create($data);
-
-        if ($item->stock > 0) {
-            $item->histories()->create([
-                'change' => $item->stock,
-                'amount' => $data['amount'] ?? null,
-                'expires_at' => $data['expires_at'] ?? null,
-                'user_id' => auth()->id(),
-            ]);
-        }
+        $item = ItemStock::create($data, auth()->id());
 
         return $item->load(['category', 'group', 'storageLocation']);
     }
-
-    /** 一度に増減できる個数の上限 (言い間違い・聞き間違いで大きく動かさないため) */
-    private const MAX_QUANTITY = 99;
 
     public function decrement(Item $item, Request $request)
     {
         // quantity は省略時 1 (Web / モバイルの −1)。Alexa の「3 個払い出して」で使う
         $data = $request->validate([
-            'quantity' => 'nullable|integer|min:1|max:'.self::MAX_QUANTITY,
+            'quantity' => 'nullable|integer|min:1|max:'.ItemStock::MAX_QUANTITY,
         ]);
-        $quantity = $data['quantity'] ?? 1;
 
-        // 在庫の確認と減算を 1 つの UPDATE で行い、同時の払い出しで在庫が負にならないようにする
-        $updated = Item::whereKey($item->id)
-            ->where('stock', '>=', $quantity)
-            ->decrement('stock', $quantity);
-
-        if ($updated === 0) {
+        if (! ItemStock::consume($item, $data['quantity'] ?? 1, auth()->id(), $this->historySource($request))) {
             return response()->json(['error' => '在庫がありません'], 409);
         }
-
-        $item->histories()->create([
-            'change' => -$quantity,
-            'user_id' => auth()->id(),
-            'source' => $this->historySource($request),
-        ]);
 
         return $item->fresh('category');
     }
@@ -90,18 +67,17 @@ class ItemController extends Controller
         $data = $request->validate([
             'amount' => 'nullable|integer|min:0',
             'expires_at' => 'nullable|date',
-            'quantity' => 'nullable|integer|min:1|max:'.self::MAX_QUANTITY,
+            'quantity' => 'nullable|integer|min:1|max:'.ItemStock::MAX_QUANTITY,
         ]);
-        $quantity = $data['quantity'] ?? 1;
 
-        $item->increment('stock', $quantity);
-        $item->histories()->create([
-            'change' => $quantity,
-            'amount' => $data['amount'] ?? null,
-            'expires_at' => $data['expires_at'] ?? null,
-            'user_id' => auth()->id(),
-            'source' => $this->historySource($request),
-        ]);
+        ItemStock::restock(
+            $item,
+            $data['quantity'] ?? 1,
+            $data['amount'] ?? null,
+            $data['expires_at'] ?? null,
+            auth()->id(),
+            $this->historySource($request),
+        );
 
         return $item->fresh('category');
     }

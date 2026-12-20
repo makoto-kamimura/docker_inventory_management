@@ -56,6 +56,20 @@ class User extends Authenticatable
         ];
     }
 
+    /** AI からの利用の設定 (README の 10 章) */
+    public const MCP_ACCESS = ['off', 'read', 'read_write'];
+
+    /** デモ用のテナントの利用者か (公開しているパスワードで誰でも入れるので、AI からの利用をオンにできない) */
+    public function isDemo(): bool
+    {
+        return $this->tenant?->name === 'demo';
+    }
+
+    public function mcpAccess(): string
+    {
+        return in_array($this->mcp_access, self::MCP_ACCESS, true) ? $this->mcp_access : 'off';
+    }
+
     public function apiTokens(): HasMany
     {
         return $this->hasMany(ApiToken::class);

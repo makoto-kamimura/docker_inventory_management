@@ -4,6 +4,7 @@ import { api, type SsoIdentities, type User } from "../api";
 import { errorMessage } from "../inventory";
 import { signInWithSso } from "../sso";
 import { styles } from "../styles";
+import { McpSection } from "./McpSection";
 import { PrimaryButton, ScreenIntro, SmallButton } from "./ui";
 
 /** アカウント: ログイン中の利用者と、SSO (共通のアカウント) の連携・「SSO だけでログインする」 */
@@ -111,6 +112,7 @@ export function AccountPanel({ user }: { user: User }) {
       ) : (
         ids && <Text style={styles.muted}>この環境では共通のアカウントでのログイン（SSO）は使えません。</Text>
       )}
+      <McpSection />
     </ScrollView>
   );
 }

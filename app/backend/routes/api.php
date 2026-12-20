@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemGroupController;
+use App\Http\Controllers\McpController;
+use App\Http\Controllers\McpSettingsController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\StorageLocationController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +20,11 @@ Route::get('/auth/sso/start', [SsoController::class, 'start']);
 Route::get('/auth/sso/callback', [SsoController::class, 'callback']);
 Route::post('/auth/sso/exchange', [SsoController::class, 'exchange']);
 
+// MCP サーバー (README の第8章)。ログインのトークンではなく、AI 連携トークンか認証サーバーのアクセストークンで入る。
+// MCP_ENABLED=false なら 404
+Route::post('/mcp', McpController::class)->middleware('auth.mcp');
+Route::match(['get', 'delete'], '/mcp', [McpController::class, 'methodNotAllowed']);
+
 // ここから先はすべてトークン認証必須
 Route::middleware('auth.token')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
@@ -27,6 +34,13 @@ Route::middleware('auth.token')->group(function () {
     Route::post('/me/identities/sso/intent', [SsoController::class, 'intent']);
     Route::delete('/me/identities/sso', [SsoController::class, 'unlink']);
     Route::put('/me/sso-only', [SsoController::class, 'setSsoOnly']);
+
+    // 「AI との連携」(MCP) の設定。本人だけ
+    Route::get('/me/mcp', [McpSettingsController::class, 'show']);
+    Route::put('/me/mcp-access', [McpSettingsController::class, 'setAccess']);
+    Route::get('/me/mcp-tokens', [McpSettingsController::class, 'index']);
+    Route::post('/me/mcp-tokens', [McpSettingsController::class, 'store']);
+    Route::delete('/me/mcp-tokens/{id}', [McpSettingsController::class, 'destroy'])->whereNumber('id');
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);

@@ -31,7 +31,8 @@ class AuthenticateToken implements AuthenticatesRequests
 
         $token = ApiToken::where('token', ApiToken::hash($plain))->first();
 
-        if ($token === null || $token->isExpired()) {
+        // AI 連携トークン (MCP 用) は /api/mcp だけで使う。通常の API では受け付けない (README の 10 章)
+        if ($token === null || $token->isExpired() || $token->isMcp()) {
             return $this->unauthenticated();
         }
 

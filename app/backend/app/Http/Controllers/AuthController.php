@@ -19,6 +19,11 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
+        if ($user === null) {
+            // 利用者がいるときと同じだけの計算をしてから断る
+            Hash::make('dummy');
+        }
+
         if ($user === null || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['メールアドレスまたはパスワードが正しくありません。'],

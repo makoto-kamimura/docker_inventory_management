@@ -1,6 +1,6 @@
 # Alexa スキルの自サーバー (方式 B)。ハンドラーは Lambda (方式 A) と同じ lib/ を使う
 # ビルドコンテキスト: app/alexa/skill/
-FROM node:22-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production

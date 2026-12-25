@@ -2,7 +2,7 @@
 # WEB_MODE=production (default): コンテナ起動時に `next build` → `next start`
 # WEB_MODE=dev               : `next dev` でホットリロード
 # どちらも HOST=0.0.0.0 / PORT=3000 が Next.js 16 のデフォルト。
-FROM node:22-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

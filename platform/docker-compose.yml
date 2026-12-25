@@ -86,7 +86,7 @@ services:
 
   alexa-build:
     # 方式 A (Lambda) にアップロードする app/alexa/skill.zip を作る
-    image: node:22-alpine
+    image: node:24-alpine
     profiles: ["alexa"]
     volumes:
       - ../app/alexa:/workspace

@@ -233,13 +233,13 @@ Claude・Claude Code・n8n の AI エージェントなど、**MCP（Model Conte
 | スキル種別 | カスタムスキル |
 | 呼び出し名 | `ストクル` |
 | 対応言語 | 日本語（ja-JP） |
-| バックエンド | **方式 A**：AWS Lambda（Node.js 22.x）/ **方式 B**：自サーバーの Express（`alexa-server` コンテナ） |
+| バックエンド | **方式 A**：AWS Lambda（Node.js 24.x）/ **方式 B**：自サーバーの Express（`alexa-server` コンテナ） |
 | 対応操作 | 払い出し（個数の指定ができる）、在庫の確認、直前の払い出しの取り消し |
 | API の権限 | Alexa 用のトークン（品目の参照と増減だけができる。期限つき。[D13](#16-決定事項)） |
 
 | 方式 | バックエンド | 概要 |
 |---|---|---|
-| A: Lambda | AWS Lambda（Node.js 22.x） | `app/alexa/skill.zip` を Lambda にアップロード |
+| A: Lambda | AWS Lambda（Node.js 24.x） | `app/alexa/skill.zip` を Lambda にアップロード |
 | B: 自サーバー | `alexa-server` コンテナ（Express） | `docker compose up -d --build alexa-server` で起動 |
 
 ハンドラーは `app/alexa/skill/lib/` の 1 か所にあり、Lambda の入口（`index.js`）と自サーバーの入口（`server.js`）が同じものを使う（[D6](#16-決定事項)）。セットアップ手順は [docs/runbooks/alexa-setup.md](docs/runbooks/alexa-setup.md) を参照。
@@ -311,9 +311,9 @@ Alexa   : 「ストクルを閉じます。」
 |---|---|---|
 | API（開発） | PHP 8.4 / Laravel 12 / Eloquent / FrankenPHP（`php-server`） | ソースを bind mount し即時反映（ワーカーではない通常のモードなので、リクエストごとに読み直す） |
 | API（本番） | PHP 8.4 FPM（`php:8.4-fpm-alpine`）+ Composer `--no-dev` | `migrate --force` と `config:cache` を entrypoint で実行 |
-| Web | Next.js 16（App Router）/ React 19 / Tailwind v4 / TypeScript | Docker（node:22-alpine）で起動。破壊的変更を含むため `app/web/AGENTS.md` に従う |
+| Web | Next.js 16（App Router）/ React 19 / Tailwind v4 / TypeScript | Docker（node:24-alpine）で起動。破壊的変更を含むため `app/web/AGENTS.md` に従う |
 | モバイル | Expo 58 / React Native 0.88 / TypeScript / expo-camera / lucide-react-native（`react-native-svg`） | ホスト側で起動。`app/mobile/AGENTS.md` に従う。アイコンは Web（`lucide-react`）と同じ Lucide |
-| Alexa | Node.js 22 / `ask-sdk-core` / `axios`（方式 B は `ask-sdk-express-adapter` / `express` を使う） | テストは `node --test`（`app/alexa/skill/test/`） |
+| Alexa | Node.js 24 / `ask-sdk-core` / `axios`（方式 B は `ask-sdk-express-adapter` / `express` を使う） | テストは `node --test`（`app/alexa/skill/test/`） |
 | DB | MySQL 8.4（LTS） | 開発は phpMyAdmin 同梱 |
 | リバースプロキシ（本番） | Caddy 2 | Let's Encrypt による自動 TLS |
 | コンテナ | Docker Compose v2 | `version:` キーは書かない |
@@ -461,9 +461,9 @@ npx expo start
 | ジョブ | 内容 |
 |---|---|
 | `backend` | PHP 8.4 で `composer install` → `php artisan test`（SQLite のメモリ上の DB） |
-| `web` | Node 22 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm run build` |
-| `alexa` | Node 22 で `npm ci` → `npm test`（`node --test`） |
-| `mobile` | Node 22 で `npm ci` → `tsc --noEmit` |
+| `web` | Node 24 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm run build` |
+| `alexa` | Node 24 で `npm ci` → `npm test`（`node --test`） |
+| `mobile` | Node 24 で `npm ci` → `tsc --noEmit` |
 | `automation-guard` | AI エージェントの PR（ブランチ `claude/`）だけ。認証・スキーマ・依存・`platform/`・`.github/`・`docs/automation/` などに触れていたら落とす（`automation-guard.yml`。`pull_request_target` で `main` の定義のまま動かし、PR のコードは取り出さない） |
 
 不具合・要望は GitHub の Issue で受け付ける（`.github/ISSUE_TEMPLATE/` のテンプレートを使う）。運用者が Issue にラベル `ai-fix` を付けるか、所有者が自分で Issue を立てると、Claude Code のルーティンが内容を分析し、仕様と違う動作や仕様にない要望なら修正の下書きの PR を作る（仕様どおりの動作などはコメントで答える）。マージは運用者が行う。手順は [docs/automation/](docs/automation/README.md) にある。脆弱性は Issue に書かず、GitHub の非公開の報告（Security → Report a vulnerability）で送ってほしい（ルーティンは脆弱性と読める Issue には何も書かない）。

@@ -8,7 +8,7 @@
 
 | 項目 | 方式 A: Lambda | 方式 B: 自サーバー |
 |---|---|---|
-| バックエンド | AWS Lambda (Node.js 22.x) | `alexa_server` コンテナ (Express) |
+| バックエンド | AWS Lambda (Node.js 24.x) | `alexa_server` コンテナ (Express) |
 | 入口 | `app/alexa/skill/index.js`（`index.handler`） | `app/alexa/skill/server.js` |
 | AWS アカウント | 必要 | 不要 |
 | エンドポイント指定 | Lambda ARN | HTTPS URL (`/alexa`) |
@@ -65,7 +65,7 @@ docker compose --profile alexa run --rm alexa-build
 1. [AWS Lambda コンソール](https://console.aws.amazon.com/lambda) を開く
 2. **関数の作成** → 一から作成
    - 関数名: `inventory-alexa-skill`
-   - ランタイム: `Node.js 22.x`
+   - ランタイム: `Node.js 24.x`
    - アーキテクチャ: `x86_64`
 3. **コードソース** → **.zip ファイルをアップロード** → `app/alexa/skill.zip` を選択
 4. ハンドラーが `index.handler` であることを確認
@@ -335,5 +335,5 @@ app/alexa/
 テストは次のとおり（API につながずに動く）。
 
 ```bash
-docker run --rm -v "$PWD/app/alexa/skill":/app -w /app node:22-alpine sh -c 'npm ci && npm test'
+docker run --rm -v "$PWD/app/alexa/skill":/app -w /app node:24-alpine sh -c 'npm ci && npm test'
 ```

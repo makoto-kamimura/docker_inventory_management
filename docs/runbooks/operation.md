@@ -466,7 +466,7 @@ docker compose -f platform/docker-compose.yml exec app php artisan tinker
 docker compose -f platform/docker-compose.yml exec app php artisan test
 
 # Alexa スキルのテスト (node --test)
-docker run --rm -v "$PWD/app/alexa/skill":/app -w /app node:22-alpine sh -c 'npm ci && npm test'
+docker run --rm -v "$PWD/app/alexa/skill":/app -w /app node:24-alpine sh -c 'npm ci && npm test'
 ```
 
 ### 6.2 DB に直接接続
@@ -832,7 +832,7 @@ server {
 
 | 項目 | 方式 A: Lambda | 方式 B: 自サーバー |
 | --- | --- | --- |
-| バックエンド | AWS Lambda (Node.js 22.x) | `alexa_server` コンテナ (Express) |
+| バックエンド | AWS Lambda (Node.js 24.x) | `alexa_server` コンテナ (Express) |
 | AWS アカウント | 必要 | 不要 |
 | エンドポイント指定 | Lambda ARN | HTTPS URL |
 | 署名検証 | Alexa SDK 内部で実施 | `ask-sdk-express-adapter` が実施 |
@@ -885,7 +885,7 @@ with zipfile.ZipFile('../app/alexa/skill.zip') as z:
 #### Step 4 — ランタイムとタイムアウトを確認
 
 **「コード」タブ → 下部「ランタイム設定」→「編集」**:
-- ランタイム: **`Node.js 22.x`** / ハンドラー: `index.handler`
+- ランタイム: **`Node.js 24.x`** / ハンドラー: `index.handler`
 
 **「設定」タブ → 「一般設定」→「編集」**:
 - タイムアウト: **15 秒以上** (デフォルト 3 秒は API 呼び出しでタイムアウトする)

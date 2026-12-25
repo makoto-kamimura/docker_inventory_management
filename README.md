@@ -22,7 +22,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| ステータス | **主要機能は実装済み**（Web・モバイル・Alexa・AI との連携（MCP））。認可ロール・CI は未実装（[開発ロードマップ](#8-開発ロードマップ)） |
+| ステータス | **主要機能は実装済み**（Web・モバイル・Alexa・AI との連携（MCP））。認可ロールは未実装（[開発ロードマップ](#8-開発ロードマップ)） |
 | 作成者 | **Makoto Kamimura** — [@makoto-kamimura](https://github.com/makoto-kamimura) |
 
 このREADMEは、プロジェクト紹介と仕様書を兼ね、次の2部と付録で構成する。運用手順などの補足資料は [docs/](docs/) に置く。
@@ -295,7 +295,7 @@ Alexa   : 「ストクルを閉じます。」
 | 区分 | 内容 | 状態 |
 |---|---|---|
 | 実装済み | 在庫一覧・物品追加・増減と履歴、バーコードスキャン、補充金額と期限、カテゴリ / グループ / 保管場所、品目の編集・削除、分析、トークン認証、マルチテナント、Alexa スキル（方式 A / B）、本番構成（Caddy）、EAS Build | 完了 |
-| 今後 | 認可ロール、画面からのユーザー管理、ログインで発行するトークンの有効期限、CI、エラーレスポンスの統一 | 未着手（[未決事項](#17-未決事項)） |
+| 今後 | 認可ロール、画面からのユーザー管理、ログインで発行するトークンの有効期限、エラーレスポンスの統一 | 未着手（[未決事項](#17-未決事項)） |
 
 ---
 
@@ -394,6 +394,7 @@ docker_inventory_management/
 | `WEB_MODE` | `production` | `production`＝`next build` → `next start` / `dev`＝`next dev`（HMR） |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | ブラウザから API を呼ぶ URL。本番は空（同一オリジン） |
 | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8000` | 端末から API を呼ぶ URL。実機では PC の LAN IP |
+| `APP_BUNDLE_ID` | 空（`app.json` の仮の値 `com.example.inventory`） | モバイルの Bundle ID（iOS）とパッケージ名（Android）。仮の値は実機ビルドの署名に使えないので、自分のものにする（`app/mobile/.env`） |
 | `API_BASE_URL` / `API_TOKEN` | — | Alexa スキルの API 接続先と、Alexa 用トークン（`php artisan inventory:alexa-token <メール>` で発行。[D13](#16-決定事項)） |
 | `ALEXA_SKILL_ID` | 空（すべての要求を断る） | Alexa スキルが受け付けるスキルの ID。方式 A（Lambda の環境変数）・方式 B とも必須（[D11](#16-決定事項)） |
 | `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | 空（SSO は無効） | SSO の認証サーバーとクライアント（[10章](#10-認証の実装)） |
@@ -698,7 +699,7 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 | 可用性 | 単一ホスト上の Docker Compose。冗長化はしない（将来はマネージド DB への切り替えを想定。[docs/runbooks/operation.md §8.8](docs/runbooks/operation.md)） |
 | データの永続化 | 開発は `platform/mysql/` の bind mount、本番は名前付きボリューム（`db_data` / `laravel_storage` / `caddy_data` / `caddy_config`） |
 | 起動順 | `db` の healthcheck（`mysqladmin ping`）を待って `app` / `phpmyadmin` を起動 |
-| テスト | API は PHPUnit の Feature テスト（テナントの分離・SSO・Alexa 用トークン・MCP（`tests/Feature/Mcp/`。HTTP と版・認証・権限・分離・べき等・制限・記録・各ツール））。Alexa スキルは `node --test`。CI は未導入（[Q3](#17-未決事項)）。モバイルは `npx tsc --noEmit` で型チェック |
+| テスト | API は PHPUnit の Feature テスト（テナントの分離・SSO・Alexa 用トークン・MCP（`tests/Feature/Mcp/`。HTTP と版・認証・権限・分離・べき等・制限・記録・各ツール））。Alexa スキルは `node --test`。Web とモバイルに自動テストはなく、Web は lint・型チェック・ビルド、モバイルは `npx tsc --noEmit` で型チェックだけを行う。どれも CI で動く（[9.7節](#97-ci-と-issue-の対応)） |
 | モバイルのカメラ | `expo-camera` の `CameraView`。iOS の `NSCameraUsageDescription` は `app.json` のプラグイン設定で注入。シミュレータでは読み取れないため実機で確認する |
 
 ### 14.1 セキュリティ
@@ -800,6 +801,7 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 | D27 | MCP のツールでは、削除・マスタの変更・品目の名前と分類の変更・スキャン・認証の操作をしない。取り消せない操作と、間違えたときに気づきにくい操作は画面で行う。10 個以上の払い出しは、利用者の確認（`confirmed_by_user`）を求める（[D14](#16-決定事項) と同じ考え方） |
 | D28 | MCP のツールの業務上のエラーは、`structuredContent` を付けず、`content` の文字に `[<code>] <理由>` の形で入れる。公式の SDK（TypeScript）は、`isError: true` の結果でも `structuredContent` があれば `outputSchema` で検査し、合わなければクライアントの側でエラーにするため（エラーの中身が AI に届かなくなる）。実装前の仕様書（`structuredContent.error`）から変えた |
 | D29 | パスワードでのログインの失敗を、アカウントごとに数えて止める（15 分に、同じ接続元から 10 回・合計 30 回）。接続元ごとの上限を先に置くのは、1 か所の打ち間違いで、ほかの場所からのログインまで止めないため。失敗だけを数え、登録のないメールアドレスも同じように数える |
+| D30 | 自動テストと CI は、PHPUnit の Feature テストと Alexa スキルの `node --test` を GitHub Actions で動かし、PR は CI が通ってからマージする。Web とモバイルは、型チェックとビルドなどの静的な確認にとどめる（[9.7節](#97-ci-と-issue-の対応)） |
 
 ## 17. 未決事項
 
@@ -807,7 +809,6 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 |---|---|---|
 | Q1 | 認可ロールと画面からのユーザー管理 | 管理者 / 一般のロールを設け、管理者だけがマスタ削除・ユーザー追加をできるようにする／現状どおり全員同権限 |
 | Q2 | ログインで発行するトークンの有効期限・ローテーション（Alexa 用は [D13](#16-決定事項) で期限つき） | 有効期限と再発行を設ける／現状どおり無期限 |
-| Q3 | 自動テストと CI | PHPUnit の Feature テストと GitHub Actions を導入する／手動確認のみ（現状） |
 | Q4 | エラーレスポンスの形式の統一 | `{message}` に統一する（在庫不足の 409 は現在 `{error}`）／現状のまま |
 | Q5 | マイグレーション番号の整理 | fresh を許容できる時点でファイル名を連番に揃える（旧 `000002` / `000003` の削除で飛び番がある）／そのまま |
 | Q6 | MCP でのデモ用アカウントの体験 | 使えないまま（今）／読むだけを許す（デモのデータを作り直す前提で） |

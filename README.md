@@ -399,7 +399,7 @@ docker_inventory_management/
 | `ALEXA_SKILL_ID` | 空（すべての要求を断る） | Alexa スキルが受け付けるスキルの ID。方式 A（Lambda の環境変数）・方式 B とも必須（[D11](#16-決定事項)） |
 | `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | 空（SSO は無効） | SSO の認証サーバーとクライアント（[10章](#10-認証の実装)） |
 | `PUBLIC_BASE_URL` | — | アプリの公開 URL。認証サーバーに登録するリダイレクト URI は `{PUBLIC_BASE_URL}/api/auth/sso/callback` |
-| `OIDC_REQUIRE_MFA` / `OIDC_DISPLAY_NAME` / `OIDC_MOBILE_REDIRECT_PREFIXES` / `OIDC_LINK_DENY_EMAIL_DOMAINS` / `OIDC_ALLOW_PASSWORD_FOR_SSO_ONLY` | `true` / `SSO` / `inventory://,exp://` / `example.com` / `false` | SSO の細かい設定。`wait-for-db.sh` が `.env` にも書き写す（配信と artisan のコマンドが同じ値を見るように） |
+| `OIDC_REQUIRE_MFA` / `OIDC_DISPLAY_NAME` / `OIDC_SCOPE` / `OIDC_MOBILE_REDIRECT_PREFIXES` / `OIDC_LINK_DENY_EMAIL_DOMAINS` / `OIDC_ALLOW_PASSWORD_FOR_SSO_ONLY` | `true` / `SSO` / `openid email profile` / `inventory://,exp://` / `example.com` / `false` | SSO の細かい設定。`wait-for-db.sh` が `.env` にも書き写す（配信と artisan のコマンドが同じ値を見るように） |
 | `MCP_ENABLED` | `false` | MCP サーバー（[6.1節](#61-ai-との連携mcp)）。`false` なら `/api/mcp` と `/.well-known/oauth-protected-resource*` は 404 で、「アカウント」の「AI との連携」の欄も出さない |
 | `MCP_RESOURCE_URL` | 空（`{PUBLIC_BASE_URL}/api/mcp`） | この MCP サーバーの正規の URL。OAuth のアクセストークンの `aud` の確認と、保護されたリソースのメタデータの `resource` に使う |
 | `MCP_OAUTH_ISSUER` | 空（AI 連携トークンだけ） | 認証サーバーの `issuer`（SSO の `OIDC_ISSUER` と同じ値。末尾の `/` も含めて一致させる）。設定すると、認証サーバーのアクセストークンでも接続できる |

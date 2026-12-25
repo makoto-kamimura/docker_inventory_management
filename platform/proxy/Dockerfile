@@ -1,6 +1,6 @@
 # Caddy リバースプロキシ — production
 # ビルドコンテキストはリポジトリルート (docker-compose.prod.yml で build.context: ..)
-FROM caddy:2-alpine
+FROM caddy:2.11.9-alpine
 
 # Caddyfile を焼き込む
 COPY platform/proxy/Caddyfile /etc/caddy/Caddyfile

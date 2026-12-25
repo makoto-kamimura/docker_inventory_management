@@ -24,7 +24,7 @@ services:
     command: sh -c "./wait-for-db.sh"
 
   db:
-    image: mysql:8.4
+    image: mysql:8.4.13
     container_name: mysql_db
     restart: always
     environment:
@@ -53,7 +53,7 @@ services:
   phpmyadmin:
     # Docker Library 公式タグ (multi-arch: amd64 / arm64/v8 / etc)
     # phpmyadmin/phpmyadmin は amd64 単独のため Apple Silicon でエミュ動作になる
-    image: phpmyadmin:latest
+    image: phpmyadmin:5.2.3
     container_name: phpmyadmin
     restart: always
     ports:

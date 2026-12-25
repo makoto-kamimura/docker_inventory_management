@@ -739,7 +739,7 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
                        └────┬────────┘ └───────────┘ └────┬────────┘
                             │ pdo_mysql                     │
                        ┌────▼───────────────────────────────▼────┐
-                       │  db  (mysql:8.4, db_data volume)         │
+                       │  db  (mysql:8.4.13, db_data volume)      │
                        │   - ホストポート非公開、内部ネットワークのみ │
                        └──────────────────────────────────────────┘
 ```
@@ -749,8 +749,8 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 | `proxy`（Caddy） | **80 / 443** | `platform/proxy/Dockerfile` | TLS 終端・ルーティング・サブドメイン分岐・Basic 認証 |
 | `app`（PHP-FPM） | 内部 9000 | `platform/docker/Dockerfile.prod` | API。entrypoint で `migrate --force` / `config:cache` |
 | `web`（Next.js） | 内部 3000 | `app/web/Dockerfile.prod`（multi-stage、非 root） | `next build` 済みを `next start` |
-| `db`（MySQL） | 内部 3306 | `mysql:8.4` | マネージド DB に置き換える場合は削除し `DB_HOST` を外部に向ける |
-| `phpmyadmin` | 内部 80 | `phpmyadmin:latest` | Caddy のサブドメイン + Basic 認証経由でのみアクセス可 |
+| `db`（MySQL） | 内部 3306 | `mysql:8.4.13` | マネージド DB に置き換える場合は削除し `DB_HOST` を外部に向ける |
+| `phpmyadmin` | 内部 80 | `phpmyadmin:5.2.3` | Caddy のサブドメイン + Basic 認証経由でのみアクセス可 |
 
 | 項目 | dev | prod |
 |---|---|---|

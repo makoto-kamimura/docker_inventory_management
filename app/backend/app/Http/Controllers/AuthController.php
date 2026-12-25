@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\AuthenticateToken;
 use App\Models\User;
+use App\Services\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -19,16 +20,25 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
+        $throttle = new LoginThrottle($user, $data['email'], $request->ip());
+        if (($wait = $throttle->retryAfter()) !== null) {
+            return response()->json([
+                'message' => 'ログインの失敗が続いています。'.(int) ceil($wait / 60).'分ほど待ってから、もう一度お試しください。',
+            ], 429, ['Retry-After' => (string) $wait]);
+        }
+
         if ($user === null) {
             // 利用者がいるときと同じだけの計算をしてから断る
             Hash::make('dummy');
         }
 
         if ($user === null || ! Hash::check($data['password'], $user->password)) {
+            $throttle->fail();
             throw ValidationException::withMessages([
                 'email' => ['メールアドレスまたはパスワードが正しくありません。'],
             ]);
         }
+        $throttle->succeed();
 
         // 「SSO だけ」にした人は、パスワードが正しくても SSO へ案内する
         // (パスワードを確かめたあとに判定するので、パスワードを知らない人には設定が分からない)

@@ -71,7 +71,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: mysql:8.4
+    image: mysql:8.4.13
     container_name: mysql_db_prod
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
@@ -97,7 +97,7 @@ services:
     # ホストポート公開なし (内部限定)
 
   phpmyadmin:
-    image: phpmyadmin:latest
+    image: phpmyadmin:5.2.3
     container_name: phpmyadmin_prod
     expose:
       - "80"

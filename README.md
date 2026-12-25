@@ -461,9 +461,9 @@ npx expo start
 | ジョブ | 内容 |
 |---|---|
 | `backend` | PHP 8.4 で `composer install` → `php artisan test`（SQLite のメモリ上の DB） |
-| `web` | Node 24 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm run build` |
+| `web` | Node 24 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm test`（Vitest） → `npm run build` |
 | `alexa` | Node 24 で `npm ci` → `npm test`（`node --test`） |
-| `mobile` | Node 24 で `npm ci` → `tsc --noEmit` |
+| `mobile` | Node 24 で `npm ci` → `tsc --noEmit` → `npm test`（Vitest。画面は描かない） |
 | `automation-guard` | AI エージェントの PR（ブランチ `claude/`）だけ。認証・スキーマ・依存・`platform/`・`.github/`・`docs/automation/` などに触れていたら落とす（`automation-guard.yml`。`pull_request_target` で `main` の定義のまま動かし、PR のコードは取り出さない） |
 
 不具合・要望は GitHub の Issue で受け付ける（`.github/ISSUE_TEMPLATE/` のテンプレートを使う）。運用者が Issue にラベル `ai-fix` を付けるか、所有者が自分で Issue を立てると、Claude Code のルーティンが内容を分析し、仕様と違う動作や仕様にない要望なら修正の下書きの PR を作る（仕様どおりの動作などはコメントで答える）。マージは運用者が行う。手順は [docs/automation/](docs/automation/README.md) にある。脆弱性は Issue に書かず、GitHub の非公開の報告（Security → Report a vulnerability）で送ってほしい（ルーティンは脆弱性と読める Issue には何も書かない）。
@@ -699,7 +699,7 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 | 可用性 | 単一ホスト上の Docker Compose。冗長化はしない（将来はマネージド DB への切り替えを想定。[docs/runbooks/operation.md §8.8](docs/runbooks/operation.md)） |
 | データの永続化 | 開発は `platform/mysql/` の bind mount、本番は名前付きボリューム（`db_data` / `laravel_storage` / `caddy_data` / `caddy_config`） |
 | 起動順 | `db` の healthcheck（`mysqladmin ping`）を待って `app` / `phpmyadmin` を起動 |
-| テスト | API は PHPUnit の Feature テスト（テナントの分離・SSO・Alexa 用トークン・MCP（`tests/Feature/Mcp/`。HTTP と版・認証・権限・分離・べき等・制限・記録・各ツール））。Alexa スキルは `node --test`。Web とモバイルに自動テストはなく、Web は lint・型チェック・ビルド、モバイルは `npx tsc --noEmit` で型チェックだけを行う。どれも CI で動く（[9.7節](#97-ci-と-issue-の対応)） |
+| テスト | API は PHPUnit の Feature テスト（テナントの分離・SSO・Alexa 用トークン・MCP（`tests/Feature/Mcp/`。HTTP と版・認証・権限・分離・べき等・制限・記録・各ツール））。Alexa スキルは `node --test`。Web とモバイルは Vitest（表示の規則・振り分けの推定・API クライアント・Web のログイン画面・両者で同じ内容を保つファイルの一致）。モバイルは画面を描かず、部品だけを確かめる。Web は lint・型チェック・ビルド、モバイルは型チェックも行う。どれも CI で動く（[9.7節](#97-ci-と-issue-の対応)） |
 | モバイルのカメラ | `expo-camera` の `CameraView`。iOS の `NSCameraUsageDescription` は `app.json` のプラグイン設定で注入。シミュレータでは読み取れないため実機で確認する |
 
 ### 14.1 セキュリティ
@@ -801,7 +801,7 @@ AI アシスタントから使う窓口（[6.1節](#61-ai-との連携mcp)）。
 | D27 | MCP のツールでは、削除・マスタの変更・品目の名前と分類の変更・スキャン・認証の操作をしない。取り消せない操作と、間違えたときに気づきにくい操作は画面で行う。10 個以上の払い出しは、利用者の確認（`confirmed_by_user`）を求める（[D14](#16-決定事項) と同じ考え方） |
 | D28 | MCP のツールの業務上のエラーは、`structuredContent` を付けず、`content` の文字に `[<code>] <理由>` の形で入れる。公式の SDK（TypeScript）は、`isError: true` の結果でも `structuredContent` があれば `outputSchema` で検査し、合わなければクライアントの側でエラーにするため（エラーの中身が AI に届かなくなる）。実装前の仕様書（`structuredContent.error`）から変えた |
 | D29 | パスワードでのログインの失敗を、アカウントごとに数えて止める（15 分に、同じ接続元から 10 回・合計 30 回）。接続元ごとの上限を先に置くのは、1 か所の打ち間違いで、ほかの場所からのログインまで止めないため。失敗だけを数え、登録のないメールアドレスも同じように数える |
-| D30 | 自動テストと CI は、PHPUnit の Feature テストと Alexa スキルの `node --test` を GitHub Actions で動かし、PR は CI が通ってからマージする。Web とモバイルは、型チェックとビルドなどの静的な確認にとどめる（[9.7節](#97-ci-と-issue-の対応)） |
+| D30 | 自動テストと CI は、PHPUnit の Feature テスト・Alexa スキルの `node --test`・Web とモバイルの Vitest を GitHub Actions で動かし、PR は CI が通ってからマージする。モバイルのテストは画面を描かず、表示の規則と API クライアントなどの部品だけにする（[9.7節](#97-ci-と-issue-の対応)） |
 
 ## 17. 未決事項
 

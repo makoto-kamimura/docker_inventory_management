@@ -77,6 +77,21 @@ describe("整理の提案", () => {
     expect(commonName(["米", "麦"])).toBeNull();
   });
 
+  it("内容量だけが違う品目は、単位ではなく品名をグループ名にする", () => {
+    const list = [item({ name: "緑茶 500ml" }), item({ name: "緑茶 600ml" })];
+    const [s] = organizeSuggestions(list, categories, []);
+    expect(s).toMatchObject({ title: "新しいグループ「緑茶」にまとめる", newGroupName: "緑茶" });
+  });
+
+  it("共通の名前から、単位の付いた数量を除く", () => {
+    expect(commonName(["緑茶500ml", "緑茶600ml"])).toBe("緑茶");
+    expect(commonName(["緑茶 １．５Ｌ", "緑茶 2.5L"])).toBe("緑茶");
+    expect(commonName(["米 5kg", "米 10kg"])).toBeNull();
+    expect(commonName(["ラップ 30cm×20m", "ラップ 22cm×50m"])).toBe("ラップ");
+    expect(commonName(["トイレットペーパー 12ロール入り", "トイレットペーパー 18ロール入り"])).toBe("トイレットペーパー");
+    expect(commonName(["マスク 3M 大", "マスク 3M 小"])).toBe("マスク 3M");
+  });
+
   it("新しいグループを先に作り、その番号で品目を入れる", async () => {
     const api = {
       createItemGroup: vi.fn(async (name: string) => ({ id: 50, name })),

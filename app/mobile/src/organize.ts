@@ -234,9 +234,14 @@ export type OrganizeSuggestion = {
   changes: OrganizeChange[];
 };
 
-/** 2 つ以上の名前に共通する、いちばん長い部分 (前後の空白と記号を除いて 2 文字以上) */
+// 内容量・入り数 (500ml、1.5L、12個、8ロール入り など)。大文字の M・G はメーカー名などに使うので単位にしない
+const QUANTITY = /\d+(?:[.,]\d+)*\s*(?:(?:[mM][lL]|[kK]g|mg|cc|cm|mm|[gmlL])(?![a-zA-Z])|個|本|枚|袋|箱|缶|巻|錠|包|組|ロール|パック|セット)(?:入り|入)?/g;
+
+/** 2 つ以上の名前に共通する、いちばん長い部分 (数量と前後の空白・記号を除いて 2 文字以上) */
 export function commonName(names: string[]): string | null {
-  const norm = names.map((n) => (typeof n.normalize === "function" ? n.normalize("NFKC") : n));
+  const norm = names.map((n) =>
+    (typeof n.normalize === "function" ? n.normalize("NFKC") : n).replace(QUANTITY, " ").replace(/\s+/g, " "),
+  );
   const [first, ...rest] = norm;
   for (let len = first.length; len >= 2; len--) {
     for (let i = 0; i + len <= first.length; i++) {

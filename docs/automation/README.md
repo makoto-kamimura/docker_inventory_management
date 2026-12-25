@@ -80,3 +80,5 @@ GitHub のトリガーには、リポジトリに Claude の GitHub App（<https
 ## 止めるとき
 
 ルーティンを一時停止する。他人の Issue は `ai-fix` を付けなければ動かない。自分の Issue は `ai-skip` を付けて作る。
+
+<!-- automation-guard の動作確認用の行。マージしない -->

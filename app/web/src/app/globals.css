@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* 配色トークン。メインカラーはティール (しおりカレンダーの緑と同系統) */
+/* 配色トークン。メインカラーはティール */
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;

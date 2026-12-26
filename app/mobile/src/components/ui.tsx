@@ -115,7 +115,7 @@ export function Overlay({
 
 export type Tone = "info" | "success" | "warning" | "danger" | "neutral";
 
-// 色だけに頼らず、アイコンと文言を必ず添える (しおりカレンダーと同じ方針)
+// 色だけに頼らず、アイコンと文言を必ず添える
 const CALLOUT_STYLE = {
   info: [styles.calloutInfo, styles.calloutInfoText, "ℹ️"],
   success: [styles.calloutSuccess, styles.calloutSuccessText, "✅"],

@@ -65,7 +65,6 @@ app/backend/public/build/
 app/backend/public/hot/
 app/backend/public/storage
 app/backend/storage/*.key
-app/backend/storage/pail
 app/backend/storage/app/public/
 app/backend/storage/framework/cache/*
 app/backend/storage/framework/sessions/*
@@ -115,19 +114,6 @@ app/mobile/*.orig.*
 # ネイティブ生成物(eas/expo prebuild で再生成可能)
 app/mobile/ios/
 app/mobile/android/
-
-# ============================================================
-# docs/archive — アーカイブ配下の依存物
-# ============================================================
-docs/archive/**/node_modules/
-docs/archive/**/.expo/
-docs/archive/**/dist/
-docs/archive/**/build/
-docs/archive/**/.next/
-
-# reactnative_app/ は参考保管ディレクトリ全体を git 管理対象外とする
-# (396MB 規模の旧 Expo プロジェクト。必要なときだけローカルに残す)
-docs/archive/reactnative_app/
 
 # ============================================================
 # app/alexa (Alexa スキル。Lambda と自サーバーで共通)

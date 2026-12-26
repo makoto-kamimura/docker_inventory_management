@@ -369,8 +369,7 @@ docker_inventory_management/
     ├── runbooks/                運用手順書 (operation.md / alexa-setup.md)
     ├── incidents/               障害のふりかえり
     ├── tasks/                   不具合・要望のタスク
-    ├── screenshots/             README 用スクリーンショット
-    └── archive/                 旧 React Native 実装の参考保管
+    └── screenshots/             README 用スクリーンショット
 ```
 
 ### 9.4 Docker Compose の構成（開発）

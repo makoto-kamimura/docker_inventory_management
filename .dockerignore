@@ -8,7 +8,7 @@
 .idea
 .DS_Store
 
-# Docs / archive (本番イメージには不要)
+# Docs (本番イメージには不要)
 docs/
 README.md
 LICENSE

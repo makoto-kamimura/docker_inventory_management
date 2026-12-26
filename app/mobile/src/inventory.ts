@@ -72,7 +72,7 @@ export const SCREEN_INTRO: Record<Screen, { title: string; description: string }
 
 /**
  * カテゴリの色。DB には持たず、id から決める。
- * しおりカレンダーの 12 色を、隣り合う id が似た色にならない順に並べている。
+ * 12 色を、隣り合う id が似た色にならない順に並べている。
  */
 export const CATEGORY_COLORS = [
   "#3b82f6",

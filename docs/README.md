@@ -10,7 +10,6 @@
 | [automation/](automation/) | Issue の自動対応（Claude Code のルーティン）の[設定](automation/README.md)と、ルーティンがしたがう[手順](automation/fix-issue.md) | 人（エージェントに変えさせない） |
 | [tasks/](tasks/) | 不具合・要望のタスク（`task.md` はローカル管理で git 管理外） | 人 |
 | [screenshots/](screenshots/) | README 用のスクリーンショット | 人 |
-| [archive/](archive/) | 旧 React Native 実装の参考保管。新規開発の参照元にしない | — |
 
 - まだ中身のないフォルダには、フォルダを git に残すための `.gitkeep` を置いている。中身ができても消さなくてよい。
 - 秘匿情報（`*.local.md`）と Expo Go の QR（`qr.md` / `qr.png`）は `docs/` 直下に置くが、git 管理外（`.gitignore`）。

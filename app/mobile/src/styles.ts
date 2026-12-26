@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 
-// メインカラーはティール (しおりカレンダーの緑と同系統)。意味ごとに success / warning / danger を使い分ける
+// メインカラーはティール。意味ごとに success / warning / danger を使い分ける
 export const colors = {
   primary: "#0d9488",
   primaryDark: "#0f766e",

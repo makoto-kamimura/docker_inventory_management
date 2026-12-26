@@ -36,7 +36,7 @@ export const cls = {
 
 export type Tone = "info" | "success" | "warning" | "danger" | "neutral";
 
-// 色だけに頼らず、アイコンと文言を必ず添える (しおりカレンダーと同じ方針)
+// 色だけに頼らず、アイコンと文言を必ず添える
 const TONE_BOX: Record<Tone, string> = {
   info: "border-primary/30 bg-primary/10 text-teal-900 dark:text-teal-100",
   success:

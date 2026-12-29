@@ -31,7 +31,9 @@ jobs:
             -e '(^|/)Dockerfile$' \
             -e '(^|/)(composer\.json|composer\.lock|package\.json|package-lock\.json)$' \
             -e '^app/backend/(database/migrations|config|app/Http/Middleware|app/Services/Sso)/' \
-            -e '^app/backend/app/Http/Controllers/(Auth|Sso)Controller\.php$' \
+            -e '^app/backend/app/Http/Controllers/(Auth|Mcp|McpSettings|Sso)Controller\.php$' \
+            -e '^app/backend/app/Mcp/(OAuth|Principal|Server|Tool)\.php$' \
+            -e '^app/backend/app/Models/ApiToken\.php$' \
             -e '(^|/)wait-for-db\.sh$' \
             -e '^app/(web/src/lib|mobile/src)/sso\.ts$' \
             || true)"

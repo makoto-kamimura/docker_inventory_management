@@ -49,6 +49,22 @@ docker compose exec app php artisan inventory:alexa-token alexa@example.com
 
 ---
 
+### 品名を入れた対話モデルを作る
+
+`app/alexa/interaction-model/ja-JP.json` の品名は例なので、登録済みの品名をすべて入れたものを作り、A-7 / B-5 ではそちらを貼り付ける。API に届くところ（`alexa-server` のコンテナなど）で実行する。
+
+```bash
+cd platform
+docker compose exec -T alexa-server node bin/build-model.js \
+  < ../app/alexa/interaction-model/ja-JP.json > ../app/alexa/interaction-model/ja-JP.local.json
+# 120 items -> 119 slot values のように、品目の数と登録値の数が出る（同じ名前の品目は 1 つにまとめる）
+```
+
+- 出力には実際の品名が入るので、`*.local.json` は git に入れない（`.gitignore` 済み）。
+- 品目を足したり名前を変えたりしたら、作り直してビルドし直す。それまでのあいだも、在庫があって最近動いた品目（100 件まで）は、スキルを開いたときに渡される。
+
+---
+
 ## 方式 A: Lambda セットアップ
 
 ### A-1. skill.zip をビルド
@@ -95,7 +111,7 @@ docker compose --profile alexa run --rm alexa-build
 
 ### A-7. インタラクションモデルをデプロイ
 
-左メニュー **「インタラクションモデル」→「JSON エディター」** を開き、`app/alexa/interaction-model/ja-JP.json` の内容を貼り付けて **「モデルを保存」→「モデルをビルド」**。
+左メニュー **「インタラクションモデル」→「JSON エディター」** を開き、上で作った `ja-JP.local.json` の内容を貼り付けて **「モデルを保存」→「モデルをビルド」**。
 
 ### A-8. 動作確認
 
@@ -161,7 +177,7 @@ curl -sI -X POST https://inventory.example.com/alexa
 
 ### B-5. インタラクションモデルをデプロイ
 
-方式 A の A-7 と同手順。`app/alexa/interaction-model/ja-JP.json` を貼り付けて「モデルを保存」→「モデルをビルド」。
+方式 A の A-7 と同手順。上で作った `ja-JP.local.json` を貼り付けて「モデルを保存」→「モデルをビルド」。
 
 ### B-6. 動作確認
 
@@ -212,9 +228,9 @@ Alexa シミュレーター (または実機) で `ストクルを開いて` →
 | 症状 | 原因と対処 |
 |---|---|
 | 「ストクルの設定に問題があり…管理者に連絡してください」 | API がトークンを断った（401 / 403）。期限切れ、取り消し済み、またはログインで得たトークンを設定している。Alexa 用トークンを発行し直して環境変数を更新 |
-| 「○○は見つかりませんでした」 | 品名の表記が DB と違う。Web で品名を確かめる。品名はスキルを開いたときに API から読んで Alexa に渡す（最大 100 件）ので、品目が多いときは一言で呼ぶより、開いてから言う方が当たりやすい |
+| 「○○は見つかりませんでした」 | 品名の表記が DB と違う。Web で品名を確かめる。品目を足したあとなら、品名を入れた対話モデルを作り直してビルドする。足したばかりの品目は、一言で呼ぶより、開いてから言う方が当たりやすい（開いたときに、最近動いた品目を渡すため） |
 | 「○○という品目が複数あるため、音声では選べません」 | 同じ名前の品目が複数ある。Web で名前を分ける（例：「ボールペン（黒）」） |
-| 新しいインテントが反応しない | `ja-JP.json` を貼り付けてモデルをビルドし直したか確認 |
+| 新しいインテントが反応しない | `ja-JP.json` から作り直した `ja-JP.local.json` を貼り付けてモデルをビルドし直したか確認 |
 | 開いたあと、品名を言うと黙る・「応答に問題があります」と言われる。ログに `The following directives are not supported: Dialog.ElicitSlot` | 対話モデルにダイアログモデルがないのに `Dialog.ElicitSlot` を返している。スキルはこの指示を使わずに聞き直す（README の D22）。古いイメージで動いていないか確かめる |
 | モデルのビルドで `Parsing error in sample` / `The slot … is not referenced in any slot or intent sample` | サンプル発話のスロットの前後に半角スペースがない。`{ItemName}を払い出して` ではなく `{ItemName} を払い出して` と書く（README の 7.3 節） |
 
@@ -320,14 +336,17 @@ app/alexa/
 │   ├── server.js                   方式 B: Express の入口 (/alexa と /healthz)
 │   ├── lib/
 │   │   ├── skill.js                ハンドラー (払い出し・在庫の確認・取り消し・確認の「はい / いいえ」)
-│   │   ├── match.js                品名の照合 (完全一致 → 部分一致)
+│   │   ├── match.js                品名の照合 (完全一致 → 部分一致 → 対話モデルの登録値)
+│   │   ├── entities.js             Alexa に渡す品名の候補 (動的エンティティ・対話モデルの登録値)
 │   │   ├── api.js                  在庫の API のクライアント
 │   │   └── speech.js               読み上げ用のエスケープ
+│   ├── bin/build-model.js          登録済みの品名をすべて入れた対話モデルを作る
 │   ├── test/                       node --test のテスト
 │   ├── Dockerfile                  方式 B のイメージ
 │   └── package.json                依存 (ask-sdk-core, ask-sdk-express-adapter, express, axios)
 ├── interaction-model/
-│   └── ja-JP.json                  日本語インタラクションモデル
+│   ├── ja-JP.json                  日本語インタラクションモデル (品名は例)
+│   └── ja-JP.local.json            実際の品名を入れたもの (bin/build-model.js の出力。git 管理外)
 ├── icon_108.png / icon_512.png     スキルアイコン
 └── skill-manifest.json             スキルメタデータ (ASK CLI 用)
 ```

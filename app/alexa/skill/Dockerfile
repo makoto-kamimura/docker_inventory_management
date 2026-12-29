@@ -11,6 +11,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY index.js server.js ./
 COPY lib ./lib
+COPY bin ./bin
 
 USER node
 EXPOSE 3002

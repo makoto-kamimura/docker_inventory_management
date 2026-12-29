@@ -18,6 +18,8 @@ const MAX_CANDIDATES = 3;
  * @param {Array<{id:number,name:string}>} items
  * @param {string} spokenName 話された品名
  * @param {string|null} resolvedId 動的エンティティで解決できたときの品目 ID
+ * @param {object[]} modelItems 対話モデルの登録値で解決できた品目。Alexa は似た名前も返すので、
+ *   品名で見つからないときだけ使い、1 つに決まっても確かめる
  * @returns {{kind:'exact',item:object}
  *   | {kind:'partial',item:object}
  *   | {kind:'ambiguous',items:object[]}
@@ -25,7 +27,7 @@ const MAX_CANDIDATES = 3;
  *   | {kind:'tooMany'}
  *   | {kind:'none'}}
  */
-function resolveItem(items, spokenName, resolvedId = null) {
+function resolveItem(items, spokenName, resolvedId = null, modelItems = []) {
   if (resolvedId != null) {
     const byId = items.find((item) => String(item.id) === String(resolvedId));
     if (byId) {
@@ -47,13 +49,14 @@ function resolveItem(items, spokenName, resolvedId = null) {
   }
 
   // 1 文字だと多くの品名に含まれるので、部分一致は 2 文字から
-  if (spoken.length < 2) {
-    return { kind: 'none' };
-  }
-  const partial = items.filter((item) => {
-    const name = normalize(item.name);
-    return name !== '' && (name.includes(spoken) || spoken.includes(name));
-  });
+  const byName =
+    spoken.length < 2
+      ? []
+      : items.filter((item) => {
+          const name = normalize(item.name);
+          return name !== '' && (name.includes(spoken) || spoken.includes(name));
+        });
+  const partial = byName.length > 0 ? byName : modelItems;
   if (partial.length === 0) {
     return { kind: 'none' };
   }

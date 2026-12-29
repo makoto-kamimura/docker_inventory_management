@@ -4,6 +4,7 @@
 
 const Alexa = require('ask-sdk-core');
 const { errorKind } = require('./api');
+const { ITEM_SLOT_TYPE, pickDynamicItems, slotValue } = require('./entities');
 const { resolveItem } = require('./match');
 const { escapeSsml, joinNames } = require('./speech');
 
@@ -11,8 +12,6 @@ const { escapeSsml, joinNames } = require('./speech');
 const MAX_QUANTITY = 99;
 /** この個数以上は、払い出す前に確かめる (聞き間違いで大きく減らさないため) */
 const CONFIRM_QUANTITY = 10;
-/** 動的エンティティとして Alexa に渡す品名の上限 (Alexa の制限) */
-const MAX_DYNAMIC_ENTITIES = 100;
 const DYNAMIC_AUTHORITY = 'amzn1.er-authority.echo-sdk.dynamic';
 
 const ASK_NEXT = 'ほかに払い出すものはありますか？';
@@ -47,6 +46,24 @@ function resolvedItemId(h, slotName) {
 }
 
 /**
+ * スロットが対話モデルの登録値に解決できたときの品目。モデルは作ったときの品名のままなので、
+ * そのあとで消えた品目と、名前の変わった品目は除く
+ */
+function modelItems(h, slotName, items) {
+  const slot = Alexa.getSlot(h.requestEnvelope, slotName);
+  const values = (slot?.resolutions?.resolutionsPerAuthority ?? [])
+    .filter((a) => !String(a.authority ?? '').startsWith(DYNAMIC_AUTHORITY) && a.status?.code === 'ER_SUCCESS_MATCH')
+    .flatMap((a) => (a.values ?? []).map((v) => v.value));
+  return items.filter((item) =>
+    values.some((v) => String(v?.id) === String(item.id) && slotValue(v?.name) === slotValue(item.name))
+  );
+}
+
+/** 話された品名から品目を探す */
+const findItem = (h, items, spoken) =>
+  resolveItem(items, spoken, resolvedItemId(h, 'ItemName'), modelItems(h, 'ItemName', items));
+
+/**
  * 個数のスロット。言われなければ、品名を聞き直す前に言われた個数 (askItemAgain が残す)、それもなければ 1。
  * 残した個数は、読んだら消す
  */
@@ -68,7 +85,8 @@ function readQuantity(h) {
  */
 function addItemEntities(h, builder, items) {
   const session = sessionOf(h);
-  if (session.entitiesLoaded || !Array.isArray(items) || items.length === 0) {
+  const candidates = session.entitiesLoaded || !Array.isArray(items) ? [] : pickDynamicItems(items);
+  if (candidates.length === 0) {
     return builder;
   }
   session.entitiesLoaded = true;
@@ -77,8 +95,8 @@ function addItemEntities(h, builder, items) {
     updateBehavior: 'REPLACE',
     types: [
       {
-        name: 'ITEM_NAME',
-        values: items.slice(0, MAX_DYNAMIC_ENTITIES).map((item) => ({
+        name: ITEM_SLOT_TYPE,
+        values: candidates.map((item) => ({
           id: String(item.id),
           name: { value: String(item.name) },
         })),
@@ -208,7 +226,7 @@ function createHandlers(api) {
         return unavailable(h, error);
       }
 
-      const match = resolveItem(items, spoken, resolvedItemId(h, 'ItemName'));
+      const match = findItem(h, items, spoken);
       const said = escapeSsml(spoken);
       switch (match.kind) {
         case 'exact':
@@ -250,7 +268,7 @@ function createHandlers(api) {
         return unavailable(h, error);
       }
 
-      const match = resolveItem(items, spoken, resolvedItemId(h, 'ItemName'));
+      const match = findItem(h, items, spoken);
       let speech;
       switch (match.kind) {
         case 'exact':

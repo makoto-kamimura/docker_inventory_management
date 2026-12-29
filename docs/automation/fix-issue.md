@@ -80,7 +80,7 @@
 - 影響の大きいファイルの変更（CI の automation-guard でも止まる）
   - `.github/`、`platform/`、`docs/automation/`、`Dockerfile`
   - スキーマ・設定：`app/backend/database/migrations/`、`app/backend/config/`
-  - 認証：`app/backend/app/Http/Middleware/`、`app/backend/app/Http/Controllers/AuthController.php`・`SsoController.php`、`app/backend/app/Services/Sso/`、`wait-for-db.sh`、Web とモバイルの `sso.ts`
+  - 認証：`app/backend/app/Http/Middleware/`、`app/backend/app/Http/Controllers/AuthController.php`・`McpController.php`・`McpSettingsController.php`・`SsoController.php`、`app/backend/app/Mcp/` の `OAuth.php`・`Principal.php`・`Server.php`・`Tool.php`、`app/backend/app/Models/ApiToken.php`、`app/backend/app/Services/Sso/`、`wait-for-db.sh`、Web とモバイルの `sso.ts`
   - 依存：`composer.json`、`composer.lock`、`package.json`、`package-lock.json`
 - 差分が 500 行を超える変更
 - テストを消したり、弱めたりする変更

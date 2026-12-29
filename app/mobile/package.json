@@ -32,5 +32,13 @@
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.10"
+    },
+    "react-native-svg": {
+      "css-select": "^7.0.0"
+    }
+  },
   "private": true
 }

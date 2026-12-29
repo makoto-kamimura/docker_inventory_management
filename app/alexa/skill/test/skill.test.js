@@ -274,3 +274,34 @@ test('requests from another skill are rejected', async () => {
 test('skill id is required', () => {
   assert.throws(() => buildSkill({ api: fakeApi(ITEMS), skillId: '' }));
 });
+
+const modelSlot = (value, matches) => ({
+  value,
+  resolutions: {
+    resolutionsPerAuthority: [
+      {
+        authority: `amzn1.er-authority.echo-sdk.${SKILL_ID}.ITEM_NAME`,
+        status: { code: 'ER_SUCCESS_MATCH' },
+        values: matches.map(([id, name]) => ({ value: { id, name } })),
+      },
+    ],
+  },
+});
+
+test('item resolved by the interaction model is confirmed before decrementing', async () => {
+  const api = fakeApi(ITEMS);
+  const res = await call(api, intent('DecrementStockIntent', { ItemName: modelSlot('くろぺん', [['3', 'ボールペン 黒']]) }));
+
+  assert.deepEqual(mutations(api), []);
+  assert.match(res.speech, /ボールペン（黒）を1個払い出しますか？/);
+  assert.equal(res.attributes.pending.itemId, 3);
+});
+
+test('interaction model values that no longer match an item are ignored', async () => {
+  const api = fakeApi(ITEMS);
+  const slot = modelSlot('古い名前', [['3', '古い名前'], ['99', '消した品目']]);
+  const res = await call(api, intent('DecrementStockIntent', { ItemName: slot }));
+
+  assert.deepEqual(mutations(api), []);
+  assert.match(res.speech, /見つかりませんでした/);
+});

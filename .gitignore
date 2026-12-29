@@ -120,6 +120,8 @@ app/mobile/android/
 # ============================================================
 app/alexa/skill/node_modules/
 app/alexa/skill.zip
+# 実際の品名を入れた対話モデル (bin/build-model.js の出力)
+app/alexa/interaction-model/*.local.json
 
 # ============================================================
 # その他
